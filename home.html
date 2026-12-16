@@ -90,7 +90,7 @@
 const TOOL_LABEL = { hnc: 'FP10HNC', ss_stack: 'Stack Counter', ss_packdown: 'Pack Down' };
 let ME = null;
 
-requirePage(['user', 'admin']).then(async (me) => {
+requirePage(['user', 'developer']).then(async (me) => {
   ME = me;
   const hour = new Date().getHours();
   $('greet').textContent = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${me.firstName}`;
@@ -105,8 +105,8 @@ requirePage(['user', 'admin']).then(async (me) => {
     const { sessions } = await fp10('list-my-sessions');
     if (!sessions.length) { $('recent').innerHTML = '<div class="empty">Nothing saved in the last 24 hours.</div>'; return; }
     $('recent').innerHTML = `<table class="t"><thead><tr>
-      <th scope="col">Saved</th>${ME.role === 'admin' ? '<th scope="col">Trust</th>' : ''}<th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
-      ${sessions.map((s) => `<tr><td>${escapeHtml(formatDateTimeGB(s.createdAt))}</td>${ME.role === 'admin' ? `<td>${escapeHtml(s.trustName || '')}</td>` : ''}<td>${TOOL_LABEL[s.tool] || s.tool}</td><td>${escapeHtml(s.deptCode)}</td><td>${s.registers}</td><td>${s.forms}</td><td>${escapeHtml(availableUntil(s.createdAt))}</td>
+      <th scope="col">Saved</th>${ME.role === 'developer' ? '<th scope="col">Trust</th>' : ''}<th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
+      ${sessions.map((s) => `<tr><td>${escapeHtml(formatDateTimeGB(s.createdAt))}</td>${ME.role === 'developer' ? `<td>${escapeHtml(s.trustName || '')}</td>` : ''}<td>${TOOL_LABEL[s.tool] || s.tool}</td><td>${escapeHtml(s.deptCode)}</td><td>${s.registers}</td><td>${s.forms}</td><td>${escapeHtml(availableUntil(s.createdAt))}</td>
       <td><button class="btn btn-secondary btn-sm" data-sid="${escapeHtml(s.sessionId)}">Download again</button></td></tr>`).join('')}
       </tbody></table>`;
     $('recent').querySelectorAll('[data-sid]').forEach((b) => b.addEventListener('click', async () => {

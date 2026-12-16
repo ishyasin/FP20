@@ -73,7 +73,7 @@
 let ME = null, INPUT = null, SAVED = null;
 const serials = [$('s1'), $('s2'), $('s3'), $('s4')];
 wireSerialInputs(serials, () => showAlert('formAlert', ''));
-requirePage(['user', 'admin']).then((me) => { ME = me; });
+requirePage(['user', 'developer']).then((me) => { ME = me; });
 
 function setStep(n) {
   [1, 2, 3].forEach((i) => {

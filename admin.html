@@ -156,7 +156,7 @@ function confirmAction(title, body, label, fn) {
   openModal('confirmModal');
 }
 
-requirePage('admin').then(() => loadTrusts());
+requirePage('developer').then(() => loadTrusts());
 
 // ── Tabs ────────────────────────────────────────────────────────────────────
 function showTab(which) {
@@ -334,24 +334,27 @@ function renderUsers() {
   const counts = {
     all: A.users.length + A.banned.length,
     active: A.users.filter((u) => u.status === 'active').length,
+    unverified: A.users.filter((u) => u.status === 'unverified').length,
     suspended: A.users.filter((u) => u.status === 'suspended').length,
     banned: A.banned.length,
   };
-  const names = { all: 'All', active: 'Active', suspended: 'Suspended', banned: 'Banned' };
+  const names = { all: 'All', active: 'Active', unverified: 'Unverified', suspended: 'Suspended', banned: 'Banned' };
   $('uFilters').innerHTML = Object.keys(names).map((k) => `<button type="button" class="chip btn-sm" style="min-width:0;padding:6px 12px;font-size:13px" aria-pressed="${A.filter === k}" data-f="${k}">${names[k]} ${counts[k]}</button>`).join('');
   $('uFilters').querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { A.filter = b.dataset.f; renderUsers(); }));
 
   const rows = [];
   if (A.filter !== 'banned') {
     A.users.filter((u) => A.filter === 'all' || u.status === A.filter).forEach((u) => {
-      const active = u.status === 'active';
+      const active = u.status !== 'suspended';
+      const pill = { active: ['pill-green', 'Active'], unverified: ['pill-teal', 'Email not verified'], suspended: ['pill-amber', 'Suspended'] }[u.status];
       rows.push(`<tr><th scope="row">${escapeHtml(u.user_id)}</th>
         <td><span class="stack" style="gap:2px"><span>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</span><span class="small muted">${escapeHtml(u.email || '—')}</span></span></td>
-        <td><span class="pill ${active ? 'pill-green' : 'pill-amber'}">${active ? 'Active' : 'Suspended'}</span>${u.must_reset_password ? '<br><span class="small muted">Passcode reset</span>' : ''}</td>
+        <td><span class="pill ${pill[0]}">${pill[1]}</span>${u.must_reset_password ? '<br><span class="small muted">Passcode reset</span>' : ''}</td>
         <td class="small muted">${escapeHtml(lastSeen(u.last_sign_in_at))}</td>
         <td><div class="actions">
           <button class="linkbtn" data-act="edit" data-id="${u.id}">Edit</button>
           <button class="linkbtn" data-act="reset" data-id="${u.id}">Reset passcode</button>
+          ${u.status === 'unverified' ? `<button class="linkbtn" data-act="verify" data-id="${u.id}">Mark verified</button>` : ''}
           ${active ? `<button class="linkbtn" data-act="suspend" data-id="${u.id}">Suspend</button>` : `<button class="linkbtn" data-act="reactivate" data-id="${u.id}">Reactivate</button>`}
           <button class="linkbtn danger" data-act="ban" data-id="${u.id}">Ban</button>
           <button class="linkbtn danger" data-act="delete" data-id="${u.id}">Delete</button>
@@ -381,6 +384,8 @@ function userAction(act, id) {
     A.editing = u; $('rpWho').textContent = who; $('rpCode').value = ''; showAlert('rpAlert', ''); openModal('pcModal');
   } else if (act === 'suspend') {
     confirmAction('Suspend this account?', `${who} won't be able to sign in until you reactivate them. They keep their place in the trust.`, 'Suspend', () => run('suspend-user', { id }));
+  } else if (act === 'verify') {
+    confirmAction('Mark email as verified?', `${who} will be able to sign in without clicking the email link. Only do this if you've confirmed their email another way.`, 'Mark verified', () => run('verify-user', { id }));
   } else if (act === 'reactivate') {
     run('reactivate-user', { id }).catch((err) => showAlert('uAlert', err.message));
   } else if (act === 'ban') {

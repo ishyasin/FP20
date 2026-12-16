@@ -15,7 +15,6 @@
       <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
     </div>
     <div class="h3d-lead">
-      <span class="eyebrow">CONTROLLED STATIONERY</span>
       <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
       <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
     </div>
@@ -35,22 +34,21 @@
       </form>
       <div class="or">New to FP10 Manager?</div>
       <a class="btn btn-outline" href="signup.html">Create an account with a sign-up code</a>
-      <p class="small muted" style="text-align:center">Forgotten your passcode? Ask your pharmacy to reset it.</p>
+      <p class="small" style="text-align:center"><a href="forgot.html">Forgotten your passcode?</a></p>
       <p class="small faint" style="text-align:center;margin-top:16px"><a href="user-notice.html">User notice</a> · <a href="mailto:support@edandg.com">support@edandg.com</a></p>
       </section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="shared/fp10-api.js"></script>
-<script src="shared/hero3d.js"></script>
+<script src="shared/stream.js"></script>
 <script>
 startTaglines();
 (async () => {
   const { data } = await sb.auth.getSession();
   if (data?.session) {
     const me = await loadMe();
-    if (me && me.active) location.replace(me.role === 'admin' ? 'admin.html' : 'home.html');
+    if (me && me.active) location.replace(me.role === 'developer' ? 'admin.html' : 'home.html');
   }
 })();
 
@@ -62,9 +60,19 @@ $('form').addEventListener('submit', async (e) => {
   setBusy($('btn'), true, 'Signing in…');
   try {
     const me = await signIn(userId, passcode);
-    location.replace(me.role === 'admin' ? 'admin.html' : 'home.html');
+    location.replace(me.role === 'developer' ? 'admin.html' : 'home.html');
   } catch (err) {
     showAlert('alert', err.message);
+    if (err.unverified) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-outline'; b.textContent = 'Send the verification email again';
+      b.addEventListener('click', async () => {
+        setBusy(b, true, 'Sending…');
+        try { const out = await emailApi('resend-verify', { identifier: userId }); showAlert('alert', out.message, 'success'); b.remove(); }
+        catch (e2) { showAlert('alert', e2.message); setBusy(b, false); }
+      });
+      $('alert').appendChild(b);
+    }
     setBusy($('btn'), false);
   }
 });

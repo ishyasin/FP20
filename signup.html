@@ -15,7 +15,6 @@
       <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
     </div>
     <div class="h3d-lead">
-      <span class="eyebrow">CONTROLLED STATIONERY</span>
       <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
       <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
     </div>
@@ -53,9 +52,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="shared/fp10-api.js"></script>
-<script src="shared/hero3d.js"></script>
+<script src="shared/stream.js"></script>
 <script>
 startTaglines();
 let checkedCode = '';
@@ -92,8 +90,9 @@ $('form').addEventListener('submit', async (e) => {
       email: v('email'), userId: v('userId'), passcode: $('pc1').value,
     });
     $('card').innerHTML = `
-      <div class="stack" style="gap:8px"><h2 style="font-size:32px">Account created</h2><div class="rule3"><i></i><i></i><i></i></div></div>
-      <div class="alert alert-success">You've joined <strong>${escapeHtml(out.trustName)}</strong>. Sign in with User ID <strong>${escapeHtml(out.userId)}</strong>.</div>
+      <div class="stack" style="gap:8px"><h2 style="font-size:32px">Check your email</h2><div class="rule3"><i></i><i></i><i></i></div></div>
+      <div class="alert alert-success">You've joined <strong>${escapeHtml(out.trustName)}</strong>. We've sent a link to <strong>${escapeHtml(out.email)}</strong>. Click it to verify your email, then sign in with User ID <strong>${escapeHtml(out.userId)}</strong>.</div>
+      <p class="small muted">The link expires in 24 hours. Accounts not verified within 48 hours are removed. Check your junk folder if it hasn't arrived.</p>
       <a class="btn btn-primary" href="index.html">Go to sign in</a>`;
   } catch (err) {
     showAlert('alert', err.message);

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify your email · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body class="auth h3d">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="h3d-wrap">
+  <section class="h3d-left" aria-label="About FP10 Manager">
+    <div class="h3d-brand">
+      <svg width="44" height="38" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50"></path></svg>
+      <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
+    </div>
+    <div class="h3d-lead">
+      <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
+      <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="h3d-feats">
+      <div class="h3d-feat"><span>FP10HNC</span><b>Pads and registers</b></div>
+      <div class="h3d-feat"><span>FP10SS</span><b>Stack Counter</b></div>
+      <div class="h3d-feat"><span>FP10SS</span><b>Pack Down</b></div>
+    </div>
+  </section>
+  <section class="h3d-card" aria-labelledby="h" id="card">
+      <div class="stack" style="gap:8px"><h2 id="h" style="font-size:32px">Verify your email</h2><div class="rule3"><i></i><i></i><i></i></div></div>
+      <div id="alert"><div class="alert alert-info" role="status">Checking your link…</div></div>
+      <p class="small" style="text-align:center" id="links"><a href="index.html">Go to sign in</a></p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script src="shared/stream.js"></script>
+<script>
+startTaglines();
+const TOKEN = location.hash.slice(1);
+history.replaceState(null, '', location.pathname);
+(async () => {
+  try {
+    const out = await emailApi('verify', { token: TOKEN });
+    showAlert('alert', `Email verified. You can now sign in${out.userId ? ` with User ID ${out.userId}` : ''}.`, 'success');
+    $('links').innerHTML = '<a class="btn btn-primary" href="index.html" style="width:100%">Go to sign in</a>';
+  } catch (err) {
+    showAlert('alert', err.message);
+  }
+})();
+</script>
+</body>
+</html>

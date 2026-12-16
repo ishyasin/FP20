@@ -121,7 +121,7 @@ const S = { dept: '', padCount: 50, pads: [], preview: null, saved: null };
 let ME = null;
 const serialInputs = [$('s1'), $('s2'), $('s3')];
 
-requirePage(['user', 'admin']).then((me) => { ME = me; $('sumBy').textContent = me.fullName; });
+requirePage(['user', 'developer']).then((me) => { ME = me; $('sumBy').textContent = me.fullName; });
 
 function setStep(n) {
   [1, 2, 3].forEach((i) => {

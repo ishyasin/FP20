@@ -1,6 +1,6 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.3.0';
+const APP_VERSION = '4.6.0';
 
 const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
@@ -74,6 +74,7 @@ function devTrustId() { try { return sessionStorage.getItem(DEV_TRUST_KEY) || ''
 const fp10 = (action, body = {}) => callFn('fp10-logic', { action, ...(devTrustId() ? { trustId: devTrustId() } : {}), ...body });
 const adminApi = (action, body = {}) => callFn('admin', { action, ...body });
 const signupApi = (action, body = {}) => callFn('signup', { action, ...body }, { auth: false });
+const emailApi = (action, body = {}) => callFn('email-links', { action, ...body }, { auth: false });
 
 // ── Sign-in ─────────────────────────────────────────────────────────────────
 function loginEmailFor(userId) { return `${String(userId).trim().toLowerCase()}@${LOGIN_EMAIL_DOMAIN}`; }
@@ -87,6 +88,12 @@ async function signIn(userId, passcode) {
   const me = await loadMe();
   if (!me) { await sb.auth.signOut(); throw new Error('This account is not set up. Contact your pharmacy.'); }
   if (!me.active) { await sb.auth.signOut(); throw new Error('This account is suspended. Contact your pharmacy.'); }
+  if (me.role === 'user' && !me.emailVerified) {
+    await sb.auth.signOut();
+    const err = new Error('Verify your email before signing in. Check your inbox for the link we sent when you signed up.');
+    err.unverified = true;
+    throw err;
+  }
   if (me.role === 'user' && (!me.trust || !me.trust.active)) { await sb.auth.signOut(); throw new Error('Your trust is not active at the moment. Contact your pharmacy.'); }
   return me;
 }
@@ -111,14 +118,14 @@ async function requirePage(roles) {
   const { data } = await sb.auth.getSession();
   if (!data?.session) { location.replace('index.html'); return new Promise(() => {}); }
   const me = await loadMe();
-  if (!me || !me.active || !allowed.includes(me.role) || (me.role === 'user' && (!me.trust || !me.trust.active))) {
+  if (!me || !me.active || !allowed.includes(me.role) || (me.role === 'user' && (!me.trust || !me.trust.active || !me.emailVerified))) {
     await sb.auth.signOut();
     location.replace('index.html');
     return new Promise(() => {});
   }
   renderChrome(me);
   if (me.mustResetPassword) openPasscodeChange();
-  if (me.role === 'admin' && document.body.hasAttribute('data-tools')) await mountDevBar(me);
+  if (me.role === 'developer' && document.body.hasAttribute('data-tools')) await mountDevBar(me);
   return me;
 }
 
@@ -165,8 +172,8 @@ function renderChrome(me) {
         ${crumb ? `<span class="sep" aria-hidden="true">/</span><span>${escapeHtml(crumb)}</span>` : ''}
       </div>
       <div class="topbar-right">
-        ${me.role === 'admin' ? '<a class="link-light" href="admin.html">Developer panel</a>' : ''}
-        ${me.trust && me.role !== 'admin' ? `<span class="topbar-trust">${escapeHtml(me.trust.name)}</span>` : ''}
+        ${me.role === 'developer' ? '<a class="link-light" href="admin.html">Developer panel</a>' : ''}
+        ${me.trust && me.role !== 'developer' ? `<span class="topbar-trust">${escapeHtml(me.trust.name)}</span>` : ''}
         <span class="topbar-user"><span class="avatar" aria-hidden="true">${escapeHtml(initials(me))}</span>${escapeHtml(me.fullName)}</span>
         <button type="button" class="link-light" id="signOutBtn">Sign out</button>
       </div></div>`;
