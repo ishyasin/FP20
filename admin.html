@@ -1,277 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Admin — FP10 Manager 2</title>
-<link rel="stylesheet" href="shared/app.css"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
 <style>
-  .panel { display: none; }
-  .panel.active { display: block; }
-  .logo-thumb { width: 96px; height: 40px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 4px; display: block; }
-  .logo-none { width: 96px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 0.75em; color: var(--text-hint); border: 1px dashed var(--border); border-radius: 4px; }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-  .inline-form .form-group { margin-bottom: 0; }
-  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
-  .toolbar .form-group { margin-bottom: 0; min-width: 160px; }
-  .passcode-reveal { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15em; font-weight: 700; letter-spacing: 0.06em; background: var(--surface2); border: 1px dashed var(--accent); border-radius: 6px; padding: 10px 14px; display: inline-block; margin: 6px 0; color: var(--heading); }
-  .tool-hnc { color: #2e7d32; font-weight: 700; }
-  .tool-ss { color: var(--accent); font-weight: 700; }
+.trust-item { text-align: left; font: inherit; width: 100%; background: #fff; color: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.trust-item[aria-current="true"] { border: 2px solid var(--teal); background: #f1fafb; }
+.bar-track { height: 8px; background: var(--line-soft); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--teal); }
+.bar-fill.full { background: var(--red); }
+.tabs { display: flex; gap: 6px; }
+.tabs button { font: inherit; font-size: 14px; color: #d6deec; background: none; border: 0; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: #fff; background: rgba(255,255,255,.14); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 14px; white-space: nowrap; }
 </style>
 </head>
 <body>
-
-<nav class="top-nav">
-  <div class="top-nav-inner">
-    <a class="brand" href="admin.html">
-      <div class="brand-bar"></div>
-      <div class="brand-text">
-        <span class="brand-eyebrow">Admin panel · by ED&amp;G™</span>
-        <span class="brand-name">FP10 Manager <span class="accent">2</span></span>
-      </div>
-    </a>
-    <div class="nav-actions">
-      <span class="btn-nav" style="cursor:default;border-color:transparent;" id="adminName"></span>
-      <button class="btn-nav" onclick="signOut()">Sign out</button>
+<header class="topbar" data-topbar="FP10 Manager 4 · Admin"></header>
+<div class="tri"><div></div><div></div><div></div></div>
+<main style="max-width:1240px">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+    <h1>Admin</h1>
+    <div class="tabs" role="tablist" style="background:var(--navy);padding:5px;border-radius:999px">
+      <button role="tab" aria-selected="true" id="tabTrusts">Trusts &amp; users</button>
+      <button role="tab" aria-selected="false" id="tabActivity">Activity (last 24 h)</button>
     </div>
-  </div>
-</nav>
-
-<main class="wrap">
-  <div class="tabs" role="tablist">
-    <button class="tab" data-tab="trusts">Trusts</button>
-    <button class="tab" data-tab="users">Users</button>
-    <button class="tab" data-tab="activity">Activity</button>
   </div>
   <div id="pageAlert"></div>
 
-  <!-- ════════════ TRUSTS ════════════ -->
-  <section class="panel" id="panel-trusts">
-    <div class="card">
-      <div class="section-heading section-heading--sm">
-        <div class="eyebrow">New</div>
-        <h2>Create a <span class="accent">trust</span></h2>
-        <div class="heading-rule"></div>
+  <!-- Trusts & users -->
+  <div id="paneTrusts" class="row">
+    <section class="card" style="flex:1 1 280px;max-width:360px;min-width:0" aria-labelledby="trH">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <h2 id="trH">Trusts</h2>
+        <button class="btn btn-primary btn-sm" id="addTrustBtn">+ Add trust</button>
       </div>
-      <form id="createTrustForm" class="inline-form">
-        <div class="form-group" style="grid-column: span 2;">
-          <label for="newTrustName">Trust name</label>
-          <input type="text" id="newTrustName" maxlength="60" placeholder="e.g. Example NHS Foundation Trust" required/>
-        </div>
-        <button type="submit" class="btn btn-primary">Create trust</button>
-      </form>
-    </div>
+      <label class="field">Search trusts<input id="trustSearch" placeholder="Trust name"></label>
+      <div id="trustList" class="stack" style="gap:8px"><div class="empty">Loading…</div></div>
+    </section>
 
-    <div class="card">
-      <div class="section-heading section-heading--sm">
-        <h2>All <span class="accent">trusts</span></h2>
-        <div class="heading-rule"></div>
-      </div>
-      <p class="subtitle">Logos appear on every PDF the trust's users generate. Upload a PNG, JPG or SVG; it is converted to PNG automatically. A wide logo with a transparent or white background works best.</p>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Logo</th><th>Trust</th><th>Users</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="trustRows"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml" style="display:none;"/>
+    <div style="flex:999 1 560px;min-width:0" class="stack" id="detail">
+      <section class="card"><div class="empty">Choose a trust, or add one.</div></section>
     </div>
-  </section>
+  </div>
 
-  <!-- ════════════ USERS ════════════ -->
-  <section class="panel" id="panel-users">
-    <div class="card">
-      <div class="section-heading section-heading--sm">
-        <div class="eyebrow">New</div>
-        <h2>Create a <span class="accent">user</span></h2>
-        <div class="heading-rule"></div>
-      </div>
-      <form id="createUserForm" class="inline-form" autocomplete="off">
-        <div class="form-group">
-          <label for="cuTrust">Trust</label>
-          <select id="cuTrust" required></select>
-        </div>
-        <div class="form-group">
-          <label for="cuFirst">First name</label>
-          <input type="text" id="cuFirst" maxlength="60" required/>
-        </div>
-        <div class="form-group">
-          <label for="cuLast">Last name</label>
-          <input type="text" id="cuLast" maxlength="60" required/>
-        </div>
-        <div class="form-group">
-          <label for="cuUserId">User ID</label>
-          <input type="text" id="cuUserId" maxlength="32" placeholder="e.g. jsmith" autocapitalize="off" spellcheck="false" required/>
-        </div>
-        <div class="form-group">
-          <label for="cuPasscode">Temporary passcode</label>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="cuPasscode" minlength="8" maxlength="72" required/>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('cuPasscode').value = makePasscode()" title="Generate">↻</button>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-primary">Create user</button>
-      </form>
-      <p class="hint" style="margin-top:10px;">The user is asked to choose their own passcode the first time they sign in.</p>
+  <!-- Activity -->
+  <section id="paneActivity" class="card hidden" aria-labelledby="actH">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px">
+      <h2 id="actH">Activity</h2><span class="small muted">Sessions are deleted 24 hours after saving, so only the last 24 hours show here.</span>
     </div>
-
-    <div class="card">
-      <div class="section-heading section-heading--sm">
-        <h2>Users</h2>
-        <div class="heading-rule"></div>
-      </div>
-      <div class="toolbar">
-        <div class="form-group">
-          <label for="userTrustFilter">Trust</label>
-          <select id="userTrustFilter"></select>
-        </div>
-        <div class="form-group" style="flex:1;max-width:280px;">
-          <label for="userSearch">Search</label>
-          <input type="text" id="userSearch" placeholder="Name or User ID"/>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Name</th><th>User ID</th><th>Trust</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="userRows"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
-        </table>
-      </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+      <label class="field">Trust<select id="actTrust"><option value="">All trusts</option></select></label>
+      <label class="field">Tool<select id="actTool"><option value="">All tools</option><option value="hnc">FP10HNC</option><option value="ss_stack">Stack Counter</option><option value="ss_packdown">Pack Down</option></select></label>
+      <label class="field">Serial number<input id="actSerial" class="serial" maxlength="11" placeholder="11 digits"></label>
+      <button class="btn btn-primary btn-sm" id="actGo">Search</button>
     </div>
-  </section>
-
-  <!-- ════════════ ACTIVITY ════════════ -->
-  <section class="panel" id="panel-activity">
-    <div class="card">
-      <div class="section-heading section-heading--sm">
-        <h2>Register <span class="accent">activity</span></h2>
-        <div class="heading-rule"></div>
-      </div>
-      <form class="toolbar" id="activityFilters">
-        <div class="form-group">
-          <label for="actTrust">Trust</label>
-          <select id="actTrust"></select>
-        </div>
-        <div class="form-group">
-          <label for="actTool">Tool</label>
-          <select id="actTool">
-            <option value="">All tools</option>
-            <option value="hnc">FP10HNC</option>
-            <option value="ss_stack">FP10SS Stack Counter</option>
-            <option value="ss_packdown">FP10SS Pack Down</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="actFrom">From</label>
-          <input type="date" id="actFrom"/>
-        </div>
-        <div class="form-group">
-          <label for="actTo">To</label>
-          <input type="date" id="actTo"/>
-        </div>
-        <div class="form-group">
-          <label for="actSerial">Find serial</label>
-          <input type="text" id="actSerial" class="serial" inputmode="numeric" maxlength="11" placeholder="11 digits"/>
-        </div>
-        <button type="submit" class="btn btn-navy">Apply</button>
-        <button type="button" class="btn btn-ghost" id="exportCsvBtn">Export CSV</button>
-      </form>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Date</th><th>Trust</th><th>Tool</th><th>#</th><th>Cost centre</th><th>First serial</th><th>Last serial</th><th>Sheets</th><th>By</th></tr></thead>
-          <tbody id="activityRows"><tr><td colspan="9" class="empty-state">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <p class="hint" style="margin-top:10px;">Shows the most recent 500 matching records.</p>
-    </div>
+    <div id="actAlert"></div>
+    <div class="table-wrap" id="actTable"></div>
   </section>
 </main>
+<footer class="app-footer" data-footer></footer>
 
-<footer class="app-footer" data-app-footer></footer>
+<!-- Add trust -->
+<div class="modal-overlay" id="addTrustModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="atH">
+    <h2 id="atH">Add a trust</h2>
+    <div id="atAlert"></div>
+    <form id="atForm" class="stack" novalidate>
+      <label class="field">Trust name<input id="atName" maxlength="60" required></label>
+      <label class="field">Max users<input id="atMax" type="number" min="0" max="10000" value="20" required></label>
+      <label class="field">Sign-up code (leave blank to generate one)<input id="atCode" class="serial" maxlength="24" autocapitalize="characters"></label>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="atBtn">Add trust</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- Edit user -->
-<div id="editUserModal" class="modal-overlay">
-  <div class="modal" role="dialog" aria-modal="true">
-    <button class="modal-close" onclick="closeModal('editUserModal')" aria-label="Close">&times;</button>
-    <h2>Edit <span style="color:var(--accent);">user</span></h2>
-    <div id="editUserAlert"></div>
-    <form id="editUserForm">
-      <div class="form-row">
-        <div class="form-group"><label for="euFirst">First name</label><input type="text" id="euFirst" maxlength="60" required/></div>
-        <div class="form-group"><label for="euLast">Last name</label><input type="text" id="euLast" maxlength="60" required/></div>
+<div class="modal-overlay" id="userModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="euH">
+    <h2 id="euH">Edit user</h2>
+    <div id="euAlert"></div>
+    <form id="euForm" class="stack" novalidate>
+      <div class="grid-2">
+        <label class="field">First name<input id="euFirst" maxlength="60"></label>
+        <label class="field">Last name<input id="euLast" maxlength="60"></label>
       </div>
-      <div class="form-group"><label for="euTrust">Trust</label><select id="euTrust" required></select></div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeModal('editUserModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary" style="flex:1;">Save</button>
+      <label class="field">Email<input id="euEmail" type="email" maxlength="254"></label>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="euBtn">Save</button>
       </div>
     </form>
   </div>
 </div>
 
 <!-- Reset passcode -->
-<div id="resetModal" class="modal-overlay">
-  <div class="modal" role="dialog" aria-modal="true">
-    <button class="modal-close" onclick="closeModal('resetModal')" aria-label="Close">&times;</button>
-    <h2>Reset <span style="color:var(--accent);">passcode</span></h2>
-    <div id="resetAlert"></div>
-    <p id="resetFor"></p>
-    <form id="resetForm">
-      <div class="form-group">
-        <label for="rpPasscode">New temporary passcode</label>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="rpPasscode" minlength="8" maxlength="72" required/>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('rpPasscode').value = makePasscode()">↻</button>
-        </div>
-      </div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeModal('resetModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary" style="flex:1;">Reset passcode</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Rename trust -->
-<div id="renameModal" class="modal-overlay">
-  <div class="modal" role="dialog" aria-modal="true">
-    <button class="modal-close" onclick="closeModal('renameModal')" aria-label="Close">&times;</button>
-    <h2>Rename <span style="color:var(--accent);">trust</span></h2>
-    <div id="renameAlert"></div>
-    <form id="renameForm">
-      <div class="form-group"><label for="rnName">Trust name</label><input type="text" id="rnName" maxlength="60" required/></div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeModal('renameModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary" style="flex:1;">Save</button>
+<div class="modal-overlay" id="pcModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rpH">
+    <h2 id="rpH">Reset passcode</h2>
+    <p class="small muted" id="rpWho"></p>
+    <div id="rpAlert"></div>
+    <form id="rpForm" class="stack" novalidate>
+      <label class="field">Temporary passcode<span style="display:flex;gap:8px"><input id="rpCode" class="serial" style="flex:1" minlength="8" maxlength="72"><button type="button" class="btn btn-secondary btn-sm" id="rpGen">Generate</button></span></label>
+      <p class="small muted">Give this to the user. They must choose a new passcode the next time they sign in.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="rpBtn">Reset passcode</button>
       </div>
     </form>
   </div>
 </div>
 
 <!-- Confirm -->
-<div id="confirmModal" class="modal-overlay">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:440px;">
-    <h2 id="confirmTitle">Confirm</h2>
-    <p id="confirmText"></p>
-    <div class="btn-row" style="margin-top:16px;">
-      <button type="button" class="btn btn-secondary" style="flex:1;" id="confirmNo">Cancel</button>
-      <button type="button" class="btn btn-danger" style="flex:1;" id="confirmYes">Confirm</button>
-    </div>
-  </div>
-</div>
-
-<!-- Show credentials -->
-<div id="credsModal" class="modal-overlay">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:460px;">
-    <button class="modal-close" onclick="closeModal('credsModal')" aria-label="Close">&times;</button>
-    <h2>Sign-in <span style="color:var(--accent);">details</span></h2>
-    <p>Give these to the user securely. They will be asked to choose their own passcode at first sign-in. The passcode is not shown again.</p>
-    <div><span class="label">User</span><strong id="credsName"></strong></div>
-    <div style="margin-top:10px;"><span class="label">User ID</span><span class="passcode-reveal" id="credsUserId"></span></div>
-    <div style="margin-top:6px;"><span class="label">Temporary passcode</span><span class="passcode-reveal" id="credsPasscode"></span></div>
-    <div class="btn-row" style="margin-top:18px;">
-      <button class="btn btn-ghost" style="flex:1;" id="copyCredsBtn">Copy</button>
-      <button class="btn btn-primary" style="flex:1;" onclick="closeModal('credsModal')">Done</button>
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cfH">
+    <h2 id="cfH"></h2>
+    <p id="cfBody"></p>
+    <div id="cfAlert"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="btn btn-secondary" data-close>Cancel</button>
+      <button type="button" class="btn btn-danger" id="cfBtn"></button>
     </div>
   </div>
 </div>
@@ -279,449 +132,308 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="shared/fp10-api.js"></script>
 <script>
-let TRUSTS = [];
-let USERS = [];
-let ACTIVITY = [];
-let logoTargetTrust = null;
-let editingUser = null;
-let resettingUser = null;
-let renamingTrust = null;
+const A = { trusts: [], selected: null, users: [], banned: [], filter: 'all', editing: null };
+const TOOL_LABEL = { hnc: 'FP10HNC', ss_stack: 'Stack Counter', ss_packdown: 'Pack Down' };
 
-const TOOL_LABELS = { hnc: 'FP10HNC', ss_stack: 'SS Stack Count', ss_packdown: 'SS Pack Down' };
-
-// ── UI helpers ─────────────────────────────────────────────────────────────
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach((m) => m.classList.remove('open'));
+function openModal(id) { $(id).classList.add('open'); const f = $(id).querySelector('input,button:not([data-close])'); if (f) f.focus(); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach((m) => {
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.hasAttribute('data-close')) m.classList.remove('open'); });
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach((m) => m.classList.remove('open')); });
 
-function setAlert(id, message, type = 'error') {
-  const el = document.getElementById(id);
-  el.innerHTML = message ? `<div class="alert alert-${type}">${escapeHtml(message)}</div>` : '';
-  if (message && id === 'pageAlert') {
-    clearTimeout(setAlert.t);
-    setAlert.t = setTimeout(() => { el.innerHTML = ''; }, type === 'error' ? 8000 : 4000);
-  }
-}
-
-function confirmDialog(title, text, yesLabel = 'Confirm') {
-  return new Promise((resolve) => {
-    document.getElementById('confirmTitle').textContent = title;
-    document.getElementById('confirmText').textContent = text;
-    const yes = document.getElementById('confirmYes');
-    const no = document.getElementById('confirmNo');
-    yes.textContent = yesLabel;
-    const done = (v) => { closeModal('confirmModal'); yes.onclick = null; no.onclick = null; resolve(v); };
-    yes.onclick = () => done(true);
-    no.onclick = () => done(false);
-    openModal('confirmModal');
-  });
-}
-
-async function busy(btn, fn) {
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>'; }
-  try { return await fn(); } finally { if (btn) { btn.innerHTML = orig; btn.disabled = false; } }
-}
-
-function makePasscode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  const bytes = new Uint32Array(10);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
-}
-
-function trustName(id) {
-  const t = TRUSTS.find((x) => x.id === id);
-  return t ? t.name : '–';
-}
-
-function selectTab(name) {
-  if (!['trusts', 'users', 'activity'].includes(name)) name = 'trusts';
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
-  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
-  if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
-  if (name === 'activity' && !ACTIVITY.length) loadActivity();
-}
-document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab)));
-window.addEventListener('hashchange', () => selectTab(location.hash.slice(1)));
-
-// ── Trusts ─────────────────────────────────────────────────────────────────
-async function loadTrusts() {
-  const { trusts } = await callAdmin('list-trusts');
-  TRUSTS = trusts;
-  const paths = trusts.filter((t) => t.logo_path).map((t) => t.logo_path);
-  const urls = {};
-  if (paths.length) {
-    const { data } = await supabaseClient.storage.from('trust-logos').createSignedUrls(paths, 600);
-    (data || []).forEach((d) => { if (d.signedUrl) urls[d.path] = d.signedUrl; });
-  }
-  TRUSTS.forEach((t) => { t.logoUrl = t.logo_path ? urls[t.logo_path] : null; });
-  renderTrusts();
-  fillTrustSelects();
-}
-
-function renderTrusts() {
-  const tbody = document.getElementById('trustRows');
-  if (!TRUSTS.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No trusts yet. Create one above.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = TRUSTS.map((t) => `
-    <tr>
-      <td>${t.logoUrl ? `<img class="logo-thumb" src="${escapeHtml(t.logoUrl)}" alt="">` : '<div class="logo-none">No logo</div>'}</td>
-      <td><strong>${escapeHtml(t.name)}</strong></td>
-      <td>${t.user_count}</td>
-      <td>${t.active ? '<span class="badge badge-on">Active</span>' : '<span class="badge badge-off">Suspended</span>'}</td>
-      <td><div class="actions">
-        <button class="btn btn-navy btn-sm" onclick="chooseLogo('${t.id}')">${t.logo_path ? 'Replace logo' : 'Upload logo'}</button>
-        ${t.logo_path ? `<button class="btn btn-ghost btn-sm" onclick="removeLogo('${t.id}', this)">Remove logo</button>` : ''}
-        <button class="btn btn-ghost btn-sm" onclick="openRename('${t.id}')">Rename</button>
-        <button class="btn ${t.active ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleTrust('${t.id}', this)">${t.active ? 'Suspend' : 'Activate'}</button>
-      </div></td>
-    </tr>`).join('');
-}
-
-function fillTrustSelects() {
-  const opts = TRUSTS.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}${t.active ? '' : ' (suspended)'}</option>`).join('');
-  const keep = (id, html) => {
-    const el = document.getElementById(id);
-    const v = el.value;
-    el.innerHTML = html;
-    if ([...el.options].some((o) => o.value === v)) el.value = v;
+function confirmAction(title, body, label, fn) {
+  $('cfH').textContent = title; $('cfBody').textContent = body; $('cfBtn').textContent = label; showAlert('cfAlert', '');
+  $('cfBtn').onclick = async () => {
+    setBusy($('cfBtn'), true);
+    try { await fn(); closeModal('confirmModal'); }
+    catch (err) { showAlert('cfAlert', err.message); }
+    finally { setBusy($('cfBtn'), false); }
   };
-  keep('cuTrust', TRUSTS.length ? opts : '<option value="">Create a trust first</option>');
-  keep('euTrust', opts);
-  keep('userTrustFilter', `<option value="">All trusts</option>${opts}`);
-  keep('actTrust', `<option value="">All trusts</option>${opts}`);
+  openModal('confirmModal');
 }
 
-document.getElementById('createTrustForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const input = document.getElementById('newTrustName');
-  const btn = e.submitter;
-  await busy(btn, async () => {
-    try {
-      await callAdmin('create-trust', { name: input.value });
-      input.value = '';
-      await loadTrusts();
-      setAlert('pageAlert', 'Trust created. Upload its logo next.', 'success');
-    } catch (err) { setAlert('pageAlert', err.message); }
-  });
-});
+requirePage('admin').then(() => loadTrusts());
 
-window.chooseLogo = function (trustId) {
-  logoTargetTrust = trustId;
-  const input = document.getElementById('logoFile');
-  input.value = '';
-  input.click();
-};
+// ── Tabs ────────────────────────────────────────────────────────────────────
+function showTab(which) {
+  $('tabTrusts').setAttribute('aria-selected', String(which === 'trusts'));
+  $('tabActivity').setAttribute('aria-selected', String(which === 'activity'));
+  $('paneTrusts').classList.toggle('hidden', which !== 'trusts');
+  $('paneActivity').classList.toggle('hidden', which !== 'activity');
+  if (which === 'activity') loadActivity();
+}
+$('tabTrusts').addEventListener('click', () => showTab('trusts'));
+$('tabActivity').addEventListener('click', () => showTab('activity'));
 
-// Converts any uploaded image to a PNG no wider than 1200px.
-async function imageFileToPng(file) {
-  const url = URL.createObjectURL(file);
+// ── Trusts ──────────────────────────────────────────────────────────────────
+async function loadTrusts(keepId) {
   try {
-    const img = await new Promise((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('That file could not be read as an image.'));
-      i.src = url;
-    });
-    let w = img.naturalWidth || 600;
-    let h = img.naturalHeight || 200;
-    const scale = Math.min(1, 1200 / w, 600 / h);
-    w = Math.round(w * scale);
-    h = Math.round(h * scale);
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+    const { trusts } = await adminApi('list-trusts');
+    A.trusts = trusts;
+    $('actTrust').innerHTML = '<option value="">All trusts</option>' + trusts.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    renderTrustList();
+    const id = keepId || (A.selected && A.selected.id) || (trusts[0] && trusts[0].id);
+    if (id) selectTrust(id);
+  } catch (err) { showAlert('pageAlert', err.message); }
 }
 
-document.getElementById('logoFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file || !logoTargetTrust) return;
-  const trustId = logoTargetTrust;
-  setAlert('pageAlert', 'Uploading logo…', 'info');
-  try {
-    const png = await imageFileToPng(file);
-    if (!png) throw new Error('Could not convert the image.');
-    if (png.size > 1048576) throw new Error('The logo is over 1 MB after conversion. Please use a smaller image.');
-    const path = `${trustId}/logo.png`;
-    const { error } = await supabaseClient.storage.from('trust-logos').upload(path, png, { upsert: true, contentType: 'image/png', cacheControl: '60' });
-    if (error) throw new Error(error.message);
-    await callAdmin('update-trust', { trustId, logoPath: path });
-    await loadTrusts();
-    setAlert('pageAlert', 'Logo updated.', 'success');
-  } catch (err) {
-    setAlert('pageAlert', err.message);
-  }
-});
+function renderTrustList() {
+  const q = $('trustSearch').value.trim().toLowerCase();
+  const list = A.trusts.filter((t) => !q || t.name.toLowerCase().includes(q));
+  $('trustList').innerHTML = list.length ? list.map((t) => `
+    <button class="trust-item" data-id="${t.id}" aria-current="${A.selected && A.selected.id === t.id}">
+      <span class="stack" style="gap:2px"><strong>${escapeHtml(t.name)}</strong><span class="small muted">${t.user_count} of ${t.max_users} users</span></span>
+      <span class="pill ${t.active ? 'pill-green' : 'pill-amber'}">${t.active ? 'Active' : 'Suspended'}</span>
+    </button>`).join('') : '<div class="empty">No trusts yet.</div>';
+  $('trustList').querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => selectTrust(b.dataset.id)));
+}
+$('trustSearch').addEventListener('input', renderTrustList);
 
-window.removeLogo = async function (trustId, btn) {
-  if (!await confirmDialog('Remove logo', `Remove the logo for ${trustName(trustId)}? PDFs will be generated without a logo.`, 'Remove')) return;
-  await busy(btn, async () => {
-    try {
-      await callAdmin('update-trust', { trustId, logoPath: null });
-      await loadTrusts();
-    } catch (err) { setAlert('pageAlert', err.message); }
+async function selectTrust(id) {
+  A.selected = A.trusts.find((t) => t.id === id) || null;
+  renderTrustList();
+  if (!A.selected) return;
+  renderTrustDetail();
+  await loadUsers();
+}
+
+function renderTrustDetail() {
+  const t = A.selected;
+  const pct = t.max_users ? Math.min(100, Math.round((t.user_count / t.max_users) * 100)) : 100;
+  const full = t.user_count >= t.max_users;
+  const logo = logoUrl(t.logo_path);
+  $('detail').innerHTML = `
+    <section class="card top-teal" aria-labelledby="tdH">
+      <div class="row" style="gap:24px">
+        <div class="stack" style="gap:10px;flex:0 0 210px">
+          <div style="width:200px;height:72px;background:#f7fafc;border:1px dashed var(--field);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+            ${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(t.name)} logo" style="max-width:190px;max-height:64px">` : '<span class="small muted">No logo</span>'}
+          </div>
+          <label class="btn btn-secondary btn-sm" style="align-self:flex-start">Upload logo (PNG or JPEG)<input type="file" id="logoFile" accept="image/png,image/jpeg" class="sr-only"></label>
+          ${logo ? '<button class="linkbtn danger" id="logoRemove" style="align-self:flex-start">Remove logo</button>' : ''}
+          <span class="small muted">Printed on every sheet for this trust.</span>
+        </div>
+        <form class="stack grow" id="trustForm" novalidate style="flex:1 1 300px">
+          <h2 id="tdH">${escapeHtml(t.name)}</h2>
+          <div id="tAlert"></div>
+          <label class="field">Trust name<input id="tName" value="${escapeHtml(t.name)}" maxlength="60"></label>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end">
+            <label class="field" style="flex:1 1 240px">Sign-up code
+              <span style="display:flex;gap:8px"><input id="tCode" class="serial" value="${escapeHtml(t.signup_code)}" maxlength="24" style="flex:1;letter-spacing:.06em">
+              <button type="button" class="btn btn-secondary btn-sm" id="tGen">Generate</button><button type="button" class="btn btn-secondary btn-sm" id="tCopy">Copy</button></span>
+            </label>
+            <label class="field" style="flex:0 1 130px">Max users<input id="tMax" type="number" min="0" max="10000" value="${t.max_users}"></label>
+          </div>
+          <div class="stack" style="gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:13px"><strong>${t.user_count} of ${t.max_users} places used</strong><span class="muted">${full ? 'Full: new sign-ups are blocked' : `${t.max_users - t.user_count} left`}</span></div>
+            <div class="bar-track"><div class="bar-fill ${full ? 'full' : ''}" style="width:${pct}%"></div></div>
+            <span class="small muted">Changing the code stops the old one working. People already signed up are not affected.</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+            <span>Status</span>
+            <div class="seg" role="radiogroup" aria-label="Trust status" style="min-width:240px">
+              <button type="button" role="radio" aria-checked="${t.active}" data-status="1">Active</button>
+              <button type="button" role="radio" aria-checked="${!t.active}" data-status="0">Suspended</button>
+            </div>
+            <span class="small muted">Suspended: nobody can sign up or use the tools.</span>
+          </div>
+          <button class="btn btn-teal" type="submit" id="tSave" style="align-self:flex-start">Save trust</button>
+        </form>
+      </div>
+    </section>
+    <section class="card top-navy" aria-labelledby="uH">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <h2 id="uH">Users in ${escapeHtml(t.name)}</h2>
+        <span class="small muted">People join with the trust's sign-up code.</span>
+      </div>
+      <p class="small muted">Suspend: can't sign in, can be reactivated. Ban: account removed and email blocked from signing up again. Delete: account removed, email free to use.</p>
+      <div class="chips" role="group" aria-label="Filter by status" id="uFilters"></div>
+      <div id="uAlert"></div>
+      <div class="table-wrap" id="uTable"><div class="empty">Loading…</div></div>
+    </section>`;
+
+  let statusActive = t.active;
+  $('detail').querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => {
+    statusActive = b.dataset.status === '1';
+    $('detail').querySelectorAll('[data-status]').forEach((x) => x.setAttribute('aria-checked', String((x.dataset.status === '1') === statusActive)));
+  }));
+  $('tGen').addEventListener('click', async () => {
+    setBusy($('tGen'), true, '…');
+    try { const { trust } = await adminApi('update-trust', { trustId: t.id, generateCode: true }); patchTrust(trust); $('tCode').value = trust.signup_code; showAlert('tAlert', 'New code saved. The old code no longer works.', 'success'); }
+    catch (err) { showAlert('tAlert', err.message); }
+    finally { setBusy($('tGen'), false); }
   });
-};
-
-window.toggleTrust = async function (trustId, btn) {
-  const t = TRUSTS.find((x) => x.id === trustId);
-  if (t.active && !await confirmDialog('Suspend trust', `Suspend ${t.name}? All ${t.user_count} user(s) in this trust will be unable to sign in until it is re-activated.`, 'Suspend')) return;
-  await busy(btn, async () => {
-    try {
-      await callAdmin('update-trust', { trustId, active: !t.active });
-      await loadTrusts();
-      await loadUsers();
-    } catch (err) { setAlert('pageAlert', err.message); }
+  $('tCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('tCode').value); showAlert('tAlert', 'Code copied.', 'success'); }
+    catch { $('tCode').select(); }
   });
-};
+  $('trustForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setBusy($('tSave'), true, 'Saving…');
+    try {
+      const { trust } = await adminApi('update-trust', {
+        trustId: t.id, name: $('tName').value, signupCode: $('tCode').value, maxUsers: Number($('tMax').value), active: statusActive,
+      });
+      patchTrust(trust); renderTrustDetail(); renderUsers(); showAlert('tAlert', 'Saved.', 'success');
+    } catch (err) { showAlert('tAlert', err.message); setBusy($('tSave'), false); }
+  });
+  $('logoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) return showAlert('tAlert', 'The logo must be a PNG or JPEG image.');
+    if (file.size > 1024 * 1024) return showAlert('tAlert', 'The logo must be under 1 MB.');
+    const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(file); });
+    try { const { trust } = await adminApi('upload-logo', { trustId: t.id, contentType: file.type, data }); patchTrust(trust); renderTrustDetail(); renderUsers(); }
+    catch (err) { showAlert('tAlert', err.message); }
+  });
+  if ($('logoRemove')) $('logoRemove').addEventListener('click', async () => {
+    try { const { trust } = await adminApi('remove-logo', { trustId: t.id }); patchTrust(trust); renderTrustDetail(); renderUsers(); }
+    catch (err) { showAlert('tAlert', err.message); }
+  });
+}
 
-window.openRename = function (trustId) {
-  renamingTrust = trustId;
-  document.getElementById('rnName').value = trustName(trustId);
-  setAlert('renameAlert', '');
-  openModal('renameModal');
-};
+function patchTrust(trust) {
+  const i = A.trusts.findIndex((x) => x.id === trust.id);
+  const merged = { ...A.trusts[i], ...trust };
+  A.trusts[i] = merged; A.selected = merged;
+  renderTrustList();
+}
 
-document.getElementById('renameForm').addEventListener('submit', async (e) => {
+$('addTrustBtn').addEventListener('click', () => { $('atForm').reset(); $('atMax').value = 20; showAlert('atAlert', ''); openModal('addTrustModal'); });
+$('atForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  await busy(e.submitter, async () => {
-    try {
-      await callAdmin('update-trust', { trustId: renamingTrust, name: document.getElementById('rnName').value });
-      closeModal('renameModal');
-      await loadTrusts();
-      renderUsers();
-    } catch (err) { setAlert('renameAlert', err.message); }
-  });
+  setBusy($('atBtn'), true, 'Adding…');
+  try {
+    const body = { name: $('atName').value, maxUsers: Number($('atMax').value) };
+    if ($('atCode').value.trim()) body.signupCode = $('atCode').value;
+    const { trust } = await adminApi('create-trust', body);
+    closeModal('addTrustModal');
+    await loadTrusts(trust.id);
+  } catch (err) { showAlert('atAlert', err.message); }
+  finally { setBusy($('atBtn'), false); }
 });
 
-// ── Users ──────────────────────────────────────────────────────────────────
+// ── Users ───────────────────────────────────────────────────────────────────
 async function loadUsers() {
-  const { users } = await callAdmin('list-users');
-  USERS = users;
-  renderUsers();
+  try {
+    const { users, banned } = await adminApi('list-users', { trustId: A.selected.id });
+    A.users = users; A.banned = banned;
+    const t = A.trusts.find((x) => x.id === A.selected.id);
+    if (t && t.user_count !== users.length) { t.user_count = users.length; A.selected = t; renderTrustList(); renderTrustDetail(); }
+    renderUsers();
+  } catch (err) { showAlert('uAlert', err.message); }
 }
+
+function lastSeen(iso) { return iso ? formatDateTimeGB(iso) : 'Never signed in'; }
 
 function renderUsers() {
-  const tbody = document.getElementById('userRows');
-  const trustFilter = document.getElementById('userTrustFilter').value;
-  const q = document.getElementById('userSearch').value.trim().toLowerCase();
-  const rows = USERS.filter((u) =>
-    (!trustFilter || u.trust_id === trustFilter) &&
-    (!q || `${u.first_name} ${u.last_name} ${u.user_id}`.toLowerCase().includes(q)));
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${USERS.length ? 'No users match.' : 'No users yet.'}</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = rows.map((u) => {
-    const trust = TRUSTS.find((t) => t.id === u.trust_id);
-    let status = u.active ? '<span class="badge badge-on">Active</span>' : '<span class="badge badge-off">Suspended</span>';
-    if (u.active && trust && !trust.active) status = '<span class="badge badge-off">Trust suspended</span>';
-    if (u.must_reset_password) status += ' <span class="badge badge-warn">Awaiting first sign-in</span>';
-    return `
-      <tr>
-        <td><strong>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</strong></td>
-        <td class="mono">${escapeHtml(u.user_id)}</td>
-        <td>${escapeHtml(trustName(u.trust_id))}</td>
-        <td>${status}</td>
+  if (!$('uTable')) return;
+  const counts = {
+    all: A.users.length + A.banned.length,
+    active: A.users.filter((u) => u.status === 'active').length,
+    suspended: A.users.filter((u) => u.status === 'suspended').length,
+    banned: A.banned.length,
+  };
+  const names = { all: 'All', active: 'Active', suspended: 'Suspended', banned: 'Banned' };
+  $('uFilters').innerHTML = Object.keys(names).map((k) => `<button type="button" class="chip btn-sm" style="min-width:0;padding:6px 12px;font-size:13px" aria-pressed="${A.filter === k}" data-f="${k}">${names[k]} ${counts[k]}</button>`).join('');
+  $('uFilters').querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { A.filter = b.dataset.f; renderUsers(); }));
+
+  const rows = [];
+  if (A.filter !== 'banned') {
+    A.users.filter((u) => A.filter === 'all' || u.status === A.filter).forEach((u) => {
+      const active = u.status === 'active';
+      rows.push(`<tr><th scope="row">${escapeHtml(u.user_id)}</th>
+        <td><span class="stack" style="gap:2px"><span>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</span><span class="small muted">${escapeHtml(u.email || '—')}</span></span></td>
+        <td><span class="pill ${active ? 'pill-green' : 'pill-amber'}">${active ? 'Active' : 'Suspended'}</span>${u.must_reset_password ? '<br><span class="small muted">Passcode reset</span>' : ''}</td>
+        <td class="small muted">${escapeHtml(lastSeen(u.last_sign_in_at))}</td>
         <td><div class="actions">
-          <button class="btn btn-ghost btn-sm" onclick="openEditUser('${u.id}')">Edit</button>
-          <button class="btn btn-ghost btn-sm" onclick="openReset('${u.id}')">Reset passcode</button>
-          <button class="btn ${u.active ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="toggleUser('${u.id}', this)">${u.active ? 'Suspend' : 'Activate'}</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}', this)">Delete</button>
-        </div></td>
-      </tr>`;
-  }).join('');
+          <button class="linkbtn" data-act="edit" data-id="${u.id}">Edit</button>
+          <button class="linkbtn" data-act="reset" data-id="${u.id}">Reset passcode</button>
+          ${active ? `<button class="linkbtn" data-act="suspend" data-id="${u.id}">Suspend</button>` : `<button class="linkbtn" data-act="reactivate" data-id="${u.id}">Reactivate</button>`}
+          <button class="linkbtn danger" data-act="ban" data-id="${u.id}">Ban</button>
+          <button class="linkbtn danger" data-act="delete" data-id="${u.id}">Delete</button>
+        </div></td></tr>`);
+    });
+  }
+  if (A.filter === 'all' || A.filter === 'banned') {
+    A.banned.forEach((b) => rows.push(`<tr><th scope="row">${escapeHtml(b.user_id || '—')}</th>
+      <td><span class="stack" style="gap:2px"><span>${escapeHtml(b.full_name || '—')}</span><span class="small muted">${escapeHtml(b.email || '—')}</span></span></td>
+      <td><span class="pill pill-red">Banned</span></td>
+      <td class="small muted">Banned ${escapeHtml(formatDateTimeGB(b.banned_at))}</td>
+      <td><div class="actions"><button class="linkbtn" data-act="unban" data-id="${b.id}">Unban</button></div></td></tr>`));
+  }
+  $('uTable').innerHTML = rows.length ? `<table class="t"><thead><tr><th scope="col">User ID</th><th scope="col">Name / email</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+    : '<div class="empty">No users here yet.</div>';
+  $('uTable').querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => userAction(b.dataset.act, b.dataset.id)));
 }
 
-document.getElementById('userTrustFilter').addEventListener('change', renderUsers);
-document.getElementById('userSearch').addEventListener('input', renderUsers);
-
-document.getElementById('cuUserId').addEventListener('input', (e) => {
-  e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '');
-});
-
-document.getElementById('createUserForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const f = {
-    trustId: document.getElementById('cuTrust').value,
-    firstName: document.getElementById('cuFirst').value,
-    lastName: document.getElementById('cuLast').value,
-    userId: document.getElementById('cuUserId').value,
-    passcode: document.getElementById('cuPasscode').value,
-  };
-  await busy(e.submitter, async () => {
-    try {
-      const { user } = await callAdmin('create-user', f);
-      showCredentials(`${user.first_name} ${user.last_name}`, user.user_id, f.passcode);
-      e.target.reset();
-      document.getElementById('cuTrust').value = f.trustId;
-      document.getElementById('cuPasscode').value = makePasscode();
-      await Promise.all([loadUsers(), loadTrusts()]);
-    } catch (err) { setAlert('pageAlert', err.message); }
-  });
-});
-
-function showCredentials(name, userId, passcode) {
-  document.getElementById('credsName').textContent = name;
-  document.getElementById('credsUserId').textContent = userId;
-  document.getElementById('credsPasscode').textContent = passcode;
-  document.getElementById('copyCredsBtn').onclick = async (ev) => {
-    try {
-      await navigator.clipboard.writeText(`User ID: ${userId}\nTemporary passcode: ${passcode}`);
-      ev.target.textContent = 'Copied';
-      setTimeout(() => { ev.target.textContent = 'Copy'; }, 1500);
-    } catch { /* clipboard blocked */ }
-  };
-  openModal('credsModal');
-}
-
-window.openEditUser = function (id) {
-  editingUser = USERS.find((u) => u.id === id);
-  document.getElementById('euFirst').value = editingUser.first_name;
-  document.getElementById('euLast').value = editingUser.last_name;
-  document.getElementById('euTrust').value = editingUser.trust_id;
-  setAlert('editUserAlert', '');
-  openModal('editUserModal');
-};
-
-document.getElementById('editUserForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  await busy(e.submitter, async () => {
-    try {
-      await callAdmin('update-user', {
-        id: editingUser.id,
-        firstName: document.getElementById('euFirst').value,
-        lastName: document.getElementById('euLast').value,
-        trustId: document.getElementById('euTrust').value,
-      });
-      closeModal('editUserModal');
-      await Promise.all([loadUsers(), loadTrusts()]);
-    } catch (err) { setAlert('editUserAlert', err.message); }
-  });
-});
-
-window.openReset = function (id) {
-  resettingUser = USERS.find((u) => u.id === id);
-  document.getElementById('resetFor').textContent = `${resettingUser.first_name} ${resettingUser.last_name} (${resettingUser.user_id}) will be asked to choose a new passcode at next sign-in.`;
-  document.getElementById('rpPasscode').value = makePasscode();
-  setAlert('resetAlert', '');
-  openModal('resetModal');
-};
-
-document.getElementById('resetForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const passcode = document.getElementById('rpPasscode').value;
-  await busy(e.submitter, async () => {
-    try {
-      await callAdmin('reset-passcode', { id: resettingUser.id, passcode });
-      closeModal('resetModal');
-      showCredentials(`${resettingUser.first_name} ${resettingUser.last_name}`, resettingUser.user_id, passcode);
-      await loadUsers();
-    } catch (err) { setAlert('resetAlert', err.message); }
-  });
-});
-
-window.toggleUser = async function (id, btn) {
-  const u = USERS.find((x) => x.id === id);
-  await busy(btn, async () => {
-    try {
-      await callAdmin('update-user', { id, active: !u.active });
-      await loadUsers();
-    } catch (err) { setAlert('pageAlert', err.message); }
-  });
-};
-
-window.deleteUser = async function (id, btn) {
-  const u = USERS.find((x) => x.id === id);
-  if (!await confirmDialog('Delete user', `Permanently delete ${u.first_name} ${u.last_name} (${u.user_id})? Their past register records are kept. To stop access temporarily, use Suspend instead.`, 'Delete')) return;
-  await busy(btn, async () => {
-    try {
-      await callAdmin('delete-user', { id });
-      await Promise.all([loadUsers(), loadTrusts()]);
-    } catch (err) { setAlert('pageAlert', err.message); }
-  });
-};
-
-// ── Activity ───────────────────────────────────────────────────────────────
-async function loadActivity() {
-  const tbody = document.getElementById('activityRows');
-  tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Loading…</td></tr>';
-  const payload = { limit: 500 };
-  const v = (id) => document.getElementById(id).value.trim();
-  if (v('actTrust')) payload.trustId = v('actTrust');
-  if (v('actTool')) payload.tool = v('actTool');
-  if (v('actFrom')) payload.from = v('actFrom');
-  if (v('actTo')) payload.to = v('actTo');
-  if (v('actSerial')) payload.serial = v('actSerial');
-  try {
-    const { activity } = await callAdmin('list-activity', payload);
-    ACTIVITY = activity;
-    if (!activity.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="empty-state">No records match.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = activity.map((r) => `
-      <tr>
-        <td style="white-space:nowrap;">${formatDateTimeGB(r.created_at)}</td>
-        <td>${escapeHtml(trustName(r.trust_id))}</td>
-        <td class="${r.tool === 'hnc' ? 'tool-hnc' : 'tool-ss'}">${TOOL_LABELS[r.tool] || r.tool}</td>
-        <td>${r.seq}</td>
-        <td>${escapeHtml(r.dept_code)}</td>
-        <td class="mono">${r.first_serial}</td>
-        <td class="mono">${r.last_serial}</td>
-        <td>${r.sheet_count}</td>
-        <td>${escapeHtml(r.created_by_name)}</td>
-      </tr>`).join('');
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+function userAction(act, id) {
+  const u = A.users.find((x) => x.id === id);
+  const who = u ? `${u.first_name} ${u.last_name} (${u.user_id})` : '';
+  const run = async (action, body) => { await adminApi(action, body); await loadUsers(); };
+  if (act === 'edit') {
+    A.editing = u; $('euFirst').value = u.first_name; $('euLast').value = u.last_name; $('euEmail').value = u.email || '';
+    showAlert('euAlert', ''); openModal('userModal');
+  } else if (act === 'reset') {
+    A.editing = u; $('rpWho').textContent = who; $('rpCode').value = ''; showAlert('rpAlert', ''); openModal('pcModal');
+  } else if (act === 'suspend') {
+    confirmAction('Suspend this account?', `${who} won't be able to sign in until you reactivate them. They keep their place in the trust.`, 'Suspend', () => run('suspend-user', { id }));
+  } else if (act === 'reactivate') {
+    run('reactivate-user', { id }).catch((err) => showAlert('uAlert', err.message));
+  } else if (act === 'ban') {
+    confirmAction('Ban this account?', `${who}'s account will be removed and their email and User ID blocked from signing up again with any trust. You can unban them later.`, 'Ban', () => run('ban-user', { id }).then(() => loadTrusts(A.selected.id)));
+  } else if (act === 'delete') {
+    confirmAction('Delete this account?', `${who}'s account will be removed. This can't be undone, but they could sign up again with a sign-up code.`, 'Delete', () => run('delete-user', { id }).then(() => loadTrusts(A.selected.id)));
+  } else if (act === 'unban') {
+    const b = A.banned.find((x) => x.id === id);
+    confirmAction('Unban?', `${b.email || b.user_id} will be able to sign up again with a sign-up code.`, 'Unban', () => run('unban', { bannedId: id }));
   }
 }
 
-document.getElementById('activityFilters').addEventListener('submit', (e) => { e.preventDefault(); loadActivity(); });
-document.getElementById('actSerial').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
-
-document.getElementById('exportCsvBtn').addEventListener('click', () => {
-  if (!ACTIVITY.length) { setAlert('pageAlert', 'Nothing to export. Apply a filter first.'); return; }
-  const cell = (v) => {
-    let s = String(v ?? '');
-    if (/^[=+\-@]/.test(s)) s = `'${s}`;
-    return `"${s.replace(/"/g, '""')}"`;
-  };
-  const header = ['Date', 'Trust', 'Tool', 'Seq', 'Cost centre', 'First serial', 'Last serial', 'Sheets', 'By', 'Session ID'];
-  const lines = ACTIVITY.map((r) => [
-    formatDateTimeGB(r.created_at), trustName(r.trust_id), TOOL_LABELS[r.tool] || r.tool, r.seq,
-    r.dept_code, `="${r.first_serial}"`, `="${r.last_serial}"`, r.sheet_count, r.created_by_name, r.session_id,
-  ].map((v, i) => (i === 5 || i === 6 ? v : cell(v))).join(','));
-  const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `FP10_Manager_Activity_${formatDateGB().replace(/\//g, '-')}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+$('euForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  setBusy($('euBtn'), true, 'Saving…');
+  try {
+    await adminApi('update-user', { id: A.editing.id, firstName: $('euFirst').value, lastName: $('euLast').value, email: $('euEmail').value });
+    closeModal('userModal'); await loadUsers();
+  } catch (err) { showAlert('euAlert', err.message); }
+  finally { setBusy($('euBtn'), false); }
 });
 
-// ── Start ──────────────────────────────────────────────────────────────────
-requirePage('admin').then(async (me) => {
-  document.getElementById('adminName').textContent = me.fullName;
-  document.getElementById('cuPasscode').value = makePasscode();
+$('rpGen').addEventListener('click', () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  $('rpCode').value = [...bytes].map((b) => chars[b % chars.length]).join('');
+});
+$('rpForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('rpCode').value.length < 8) return showAlert('rpAlert', 'Passcode must be at least 8 characters.');
+  setBusy($('rpBtn'), true, 'Resetting…');
   try {
-    await loadTrusts();
+    await adminApi('reset-passcode', { id: A.editing.id, passcode: $('rpCode').value });
+    showAlert('rpAlert', 'Passcode reset. Give the temporary passcode to the user.', 'success');
     await loadUsers();
-  } catch (err) {
-    setAlert('pageAlert', err.message);
-  }
-  selectTab(location.hash.slice(1));
+  } catch (err) { showAlert('rpAlert', err.message); }
+  finally { setBusy($('rpBtn'), false); }
 });
+
+// ── Activity ────────────────────────────────────────────────────────────────
+async function loadActivity() {
+  const body = {};
+  if ($('actTrust').value) body.trustId = $('actTrust').value;
+  if ($('actTool').value) body.tool = $('actTool').value;
+  if ($('actSerial').value.trim()) body.serial = $('actSerial').value.trim();
+  showAlert('actAlert', '');
+  $('actTable').innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const { activity } = await adminApi('list-activity', body);
+    const trustName = (id) => (A.trusts.find((t) => t.id === id) || {}).name || '—';
+    $('actTable').innerHTML = activity.length ? `<table class="t"><thead><tr><th scope="col">Saved</th><th scope="col">Trust</th><th scope="col">By</th><th scope="col">Tool</th><th scope="col">#</th><th scope="col">Dept / cost centre</th><th scope="col">First serial</th><th scope="col">Last serial</th><th scope="col">Sheets</th></tr></thead><tbody>
+      ${activity.map((a) => `<tr><td>${escapeHtml(formatDateTimeGB(a.created_at))}</td><td>${escapeHtml(trustName(a.trust_id))}</td><td>${escapeHtml(a.created_by_name)}</td><td>${TOOL_LABEL[a.tool]}</td><td>${a.seq}</td><td>${escapeHtml(a.dept_code)}</td><td class="serial">${a.first_serial}</td><td class="serial">${a.last_serial}</td><td>${a.sheet_count}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">Nothing in the last 24 hours.</div>';
+  } catch (err) { $('actTable').innerHTML = ''; showAlert('actAlert', err.message); }
+}
+$('actGo').addEventListener('click', loadActivity);
 </script>
 </body>
 </html>

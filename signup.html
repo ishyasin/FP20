@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body class="auth">
+<div class="auth-bg" aria-hidden="true">
+  <span style="--s:110px;--c:#12a0ad;--o:.10;--d:14s;left:4%;top:55%"></span>
+  <span style="--s:80px;--c:#4caf50;--o:.12;--d:18s;left:24%;top:72%"></span>
+  <span style="--s:90px;--c:#12a0ad;--o:.08;--d:16s;left:72%;top:6%"></span>
+  <span style="--s:70px;--c:#4caf50;--o:.12;--d:12s;left:82%;top:66%"></span>
+</div>
+<div class="auth-wrap">
+  <section class="auth-card" aria-labelledby="h" id="card">
+    <div class="auth-brand">
+      <svg width="34" height="30" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>
+      <span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="small muted">by ED&amp;G™</span></span>
+    </div>
+    <div class="stack" style="gap:6px">
+      <h1 id="h" style="font-size:24px">Create your account</h1>
+      <p class="small muted">Your pharmacy will give you a sign-up code. It links your account to your trust.</p>
+    </div>
+    <div id="alert"></div>
+    <form id="form" class="stack" novalidate>
+      <label class="field">Trust sign-up code<input id="code" class="serial" autocomplete="off" autocapitalize="characters" required></label>
+      <div id="trustOk" role="status"></div>
+      <div class="grid-2">
+        <label class="field">First name<input id="firstName" autocomplete="given-name" maxlength="60" required></label>
+        <label class="field">Last name<input id="lastName" autocomplete="family-name" maxlength="60" required></label>
+      </div>
+      <label class="field">Work email<input id="email" type="email" autocomplete="email" maxlength="254" placeholder="name@nhs.net" required></label>
+      <label class="field">User ID<input id="userId" autocomplete="username" maxlength="32" placeholder="3–32 letters, numbers, . - _" required></label>
+      <div class="grid-2">
+        <label class="field">Passcode<input id="pc1" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required></label>
+        <label class="field">Confirm passcode<input id="pc2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+      </div>
+      <p class="small muted">Your name is printed on the logs you generate, so use your full name. Your email is only used to identify your account; nothing is sent to it.</p>
+      <button class="btn btn-primary" type="submit" id="btn">Create account</button>
+    </form>
+    <p class="small" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>
+  </section>
+</div>
+<div class="auth-lockup">ED&amp;G™ · Evolve Digital and Governance<br><a href="user-notice.html">User notice</a></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script>
+let checkedCode = '';
+
+async function checkCode() {
+  const code = $('code').value.trim().toUpperCase();
+  if (!code || code === checkedCode) return;
+  checkedCode = code;
+  $('trustOk').innerHTML = '';
+  try {
+    const { trustName } = await signupApi('check-code', { code });
+    $('trustOk').innerHTML = `<div class="alert alert-success">✓ You'll be joining <strong>${escapeHtml(trustName)}</strong></div>`;
+    showAlert('alert', '');
+  } catch (err) {
+    showAlert('alert', err.message);
+  }
+}
+$('code').addEventListener('blur', checkCode);
+$('code').addEventListener('input', () => { $('code').value = $('code').value.toUpperCase(); checkedCode = ''; $('trustOk').innerHTML = ''; });
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = (id) => $(id).value.trim();
+  if (!v('code') || !v('firstName') || !v('lastName') || !v('email') || !v('userId') || !$('pc1').value) {
+    return showAlert('alert', 'Fill in every field.');
+  }
+  if (!/^[a-z0-9._-]{3,32}$/i.test(v('userId'))) return showAlert('alert', 'User ID must be 3–32 characters: letters, numbers, dot, dash or underscore.');
+  if ($('pc1').value.length < 8) return showAlert('alert', 'Passcode must be at least 8 characters.');
+  if ($('pc1').value !== $('pc2').value) return showAlert('alert', "The passcodes don't match.");
+  setBusy($('btn'), true, 'Creating account…');
+  try {
+    const out = await signupApi('sign-up', {
+      code: v('code'), firstName: v('firstName'), lastName: v('lastName'),
+      email: v('email'), userId: v('userId'), passcode: $('pc1').value,
+    });
+    $('card').innerHTML = `
+      <div class="auth-brand">${MARK_SVG}<span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="small muted">by ED&amp;G™</span></span></div>
+      <h1 style="font-size:24px">Account created</h1>
+      <div class="alert alert-success">You've joined <strong>${escapeHtml(out.trustName)}</strong>. Sign in with User ID <strong>${escapeHtml(out.userId)}</strong>.</div>
+      <a class="btn btn-primary" href="index.html">Go to sign in</a>`;
+  } catch (err) {
+    showAlert('alert', err.message);
+    setBusy($('btn'), false);
+  }
+});
+</script>
+</body>
+</html>

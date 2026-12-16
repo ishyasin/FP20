@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack Down · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body>
+<header class="topbar" data-topbar="FP10 Manager 4"></header>
+<div class="tri"><div></div><div></div><div></div></div>
+<main id="main">
+  <div class="page-head">
+    <div class="title"><a href="home.html" class="small">← All tools</a><h1>Pack Down <span class="pill pill-green" style="vertical-align:middle">FP10SS</span></h1></div>
+    <ol class="steps" aria-label="Progress">
+      <li id="st1" class="current" aria-current="step">1 The box</li>
+      <li id="st2">2 Packs &amp; cost centre</li>
+      <li id="st3">3 Save &amp; download</li>
+    </ol>
+  </div>
+  <div id="pageAlert"></div>
+
+  <section id="step1" class="card top-green" aria-labelledby="s1h" style="max-width:720px">
+    <h2 id="s1h">The box</h2>
+    <p class="small muted">Take the first three serial numbers from the top sheet of the box, and the serial number of the bottom sheet.</p>
+    <form id="boxForm" class="stack" novalidate>
+      <div class="grid-3">
+        <label class="field">1st serial (top)<input class="serial" id="s1"></label>
+        <label class="field">2nd serial<input class="serial" id="s2"></label>
+        <label class="field">3rd serial<input class="serial" id="s3"></label>
+      </div>
+      <div class="grid-2" style="max-width:480px">
+        <label class="field">Last serial (bottom sheet)<input class="serial" id="s4"></label>
+        <label class="field">Sheets in the box<input type="number" id="boxSize" value="2000" min="2" max="5000"></label>
+      </div>
+      <div id="boxAlert"></div>
+      <button class="btn btn-primary" type="submit" id="boxBtn" style="align-self:flex-start">Confirm the box</button>
+    </form>
+  </section>
+
+  <div id="step2" class="hidden stack" style="gap:22px">
+    <section class="strip" aria-label="The box">
+      <h2 style="font-size:16px">The box</h2>
+      <div class="kv"><span class="k">Top sheet</span><span class="v serial" id="bFirst"></span></div>
+      <div class="kv"><span class="k">Bottom sheet</span><span class="v serial" id="bLast"></span></div>
+      <span class="pill pill-green" style="font-size:14px;padding:6px 12px" id="bOk"></span>
+      <button class="linkbtn" id="editBox" style="margin-left:auto">Edit box</button>
+    </section>
+    <div class="row">
+      <section class="card top-green" style="flex:1 1 340px;min-width:0" aria-labelledby="packH">
+        <h2 id="packH">Split into packs of</h2>
+        <div class="chips" role="radiogroup" aria-label="Pack size" id="sizes"></div>
+        <p class="small muted" id="sizeNote"></p>
+        <hr style="border:0;border-top:1px solid var(--line-soft);margin:0;width:100%">
+        <h3>Cost centre</h3>
+        <div class="seg" role="radiogroup" aria-label="Cost centre">
+          <button type="button" role="radio" aria-checked="true" id="ccSame">Same for all packs</button>
+          <button type="button" role="radio" aria-checked="false" id="ccEach">Different per pack</button>
+        </div>
+        <label class="field" id="ccOneWrap">Cost centre for all packs<input id="ccOne" maxlength="20" autocomplete="off"></label>
+        <p class="small muted hidden" id="ccEachNote">Type each pack's cost centre in the table.</p>
+      </section>
+      <section class="card top-navy" style="flex:1 1 520px;min-width:0" aria-labelledby="prevH">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 id="prevH">Your packs</h2><span class="small muted">Updates as you choose</span></div>
+        <div class="table-wrap" id="packTable"><div class="empty">Choose a pack size.</div></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="step3" class="hidden stack" style="gap:22px">
+    <section class="card top-green" role="status">
+      <h2>Session saved</h2>
+      <p class="muted" id="savedSummary"></p>
+      <p class="small" style="font-weight:600;color:#8a4b00" id="savedUntil"></p>
+    </section>
+    <div class="row" style="align-items:stretch">
+      <section class="card grow" style="background:var(--navy);color:#fff">
+        <h2>Print everything in one go</h2>
+        <p style="color:#d6deec">One PDF: the Pack Down session log, then one booking-out sheet per pack (Pharmacy and Ward copy).</p>
+        <button class="btn btn-green" id="dlAll" style="margin-top:auto;align-self:flex-start">Download all (1 PDF)</button>
+      </section>
+      <section class="card grow">
+        <h2 style="font-size:18px">Or download separately</h2>
+        <div class="strip" style="padding:12px 14px;justify-content:space-between"><strong>Session log</strong><button class="linkbtn" id="dlLog">Download</button></div>
+        <div class="strip" style="padding:12px 14px;justify-content:space-between"><strong>Pack sheets</strong><button class="linkbtn" id="dlSheets">Download</button></div>
+      </section>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <button class="btn btn-secondary" id="newBtn">Break down another box</button>
+      <a class="btn" href="home.html" style="color:var(--teal-text)">Back to all tools</a>
+    </div>
+  </div>
+</main>
+
+<div class="action-bar" id="bar" hidden>
+  <div class="inner">
+    <div><div class="sum" id="barSum"></div><div class="note">Not saved yet. Nothing is recorded until you save.</div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-secondary" id="discardBtn">Discard</button>
+      <button class="btn btn-teal" id="saveBtn" disabled>Save session &amp; download</button>
+    </div>
+  </div>
+</div>
+<footer class="app-footer" data-footer></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script src="shared/pdf.js"></script>
+<script src="shared/sessions.js"></script>
+<script>
+let ME = null;
+const B = { box: null, packSize: null, packs: [], same: true, codes: [], saved: null };
+const serials = [$('s1'), $('s2'), $('s3'), $('s4')];
+wireSerialInputs(serials, () => showAlert('boxAlert', ''));
+requirePage('user').then((me) => { ME = me; });
+
+function setStep(n) {
+  [1, 2, 3].forEach((i) => {
+    $(`step${i}`).classList.toggle('hidden', i !== n);
+    $(`st${i}`).className = i < n ? 'done' : (i === n ? 'current' : '');
+    if (i === n) $(`st${i}`).setAttribute('aria-current', 'step'); else $(`st${i}`).removeAttribute('aria-current');
+  });
+  $('bar').hidden = n !== 2;
+  $('main').classList.toggle('with-bar', n === 2);
+}
+
+// ── Step 1: confirm the box really holds the stated number of sheets ───────
+$('boxForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const boxSize = Number($('boxSize').value);
+  if (!Number.isInteger(boxSize) || boxSize < 2 || boxSize > 5000) return showAlert('boxAlert', 'Sheets in the box must be a whole number between 2 and 5000.');
+  if (!serials.every((i) => isSerial(i.value))) return showAlert('boxAlert', 'Each serial number must be exactly 11 digits.');
+  const [first, second, third, last] = serials.map((i) => i.value.trim());
+  setBusy($('boxBtn'), true, 'Checking…');
+  try {
+    const { total } = await fp10('count-stack', { first, second, third, last });
+    if (total !== boxSize) throw new Error(`These serial numbers give a box of ${total} sheets, not ${boxSize}. Check the first and last serial numbers, or the box size.`);
+    B.box = { first, second, third, last, boxSize };
+    B.packSize = null; B.packs = [];
+    $('bFirst').textContent = first; $('bLast').textContent = last; $('bOk').textContent = `✓ Confirmed: ${boxSize} sheets`;
+    renderSizes(); renderTable();
+    setStep(2);
+  } catch (err) {
+    showAlert('boxAlert', err.message);
+  } finally {
+    setBusy($('boxBtn'), false);
+  }
+});
+$('editBox').addEventListener('click', () => setStep(1));
+
+// ── Step 2 ──────────────────────────────────────────────────────────────────
+function divisors(n) {
+  const out = [];
+  for (let d = 2; d < n; d++) if (n % d === 0 && d >= Math.min(50, n / 2)) out.push(d);
+  return out;
+}
+function renderSizes() {
+  const sizes = divisors(B.box.boxSize);
+  $('sizes').innerHTML = sizes.map((s) => `<button type="button" class="chip" role="radio" aria-checked="${s === B.packSize}" data-size="${s}">${s}</button>`).join('')
+    || '<span class="small muted">This box size can\'t be split evenly.</span>';
+  $('sizeNote').textContent = B.packSize
+    ? `Only sizes that split ${B.box.boxSize} exactly are offered. ${B.packSize} gives ${B.box.boxSize / B.packSize} packs.`
+    : `Only sizes that split ${B.box.boxSize} exactly are offered.`;
+  $('sizes').querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.size))));
+}
+async function choose(size) {
+  B.packSize = size; renderSizes();
+  $('packTable').innerHTML = '<div class="empty">Working out the packs…</div>';
+  try {
+    const { packs } = await fp10('pack-down', { ...B.box, packSize: size });
+    B.packs = packs;
+    B.codes = packs.map((_, i) => B.codes[i] || '');
+    showAlert('pageAlert', '');
+  } catch (err) {
+    B.packs = [];
+    showAlert('pageAlert', err.message);
+  }
+  renderTable();
+}
+function setSame(same) {
+  B.same = same;
+  $('ccSame').setAttribute('aria-checked', String(same));
+  $('ccEach').setAttribute('aria-checked', String(!same));
+  $('ccOneWrap').classList.toggle('hidden', !same);
+  $('ccEachNote').classList.toggle('hidden', same);
+  renderTable();
+}
+$('ccSame').addEventListener('click', () => setSame(true));
+$('ccEach').addEventListener('click', () => setSame(false));
+$('ccOne').addEventListener('input', () => { renderTable(true); });
+
+function cc(i) { return (B.same ? $('ccOne').value : B.codes[i] || '').trim().toUpperCase(); }
+const ccOk = (v) => /^[A-Z0-9 /_-]{1,20}$/.test(v);
+
+function renderTable(onlyCodes) {
+  if (!B.packs.length) { $('packTable').innerHTML = '<div class="empty">Choose a pack size.</div>'; updateBar(); return; }
+  if (onlyCodes && B.same) {
+    document.querySelectorAll('[data-cc-cell]').forEach((td) => { td.textContent = cc(0) || '—'; });
+    updateBar(); return;
+  }
+  $('packTable').innerHTML = `<table class="t"><thead><tr><th scope="col">Pack</th><th scope="col">First serial</th><th scope="col">Last serial</th><th scope="col">Sheets</th><th scope="col">Cost centre</th></tr></thead>
+    <tbody>${B.packs.map((p, i) => `<tr><th scope="row">${p.seq}</th><td class="serial">${p.first}</td><td class="serial">${p.last}</td><td>${p.count}</td>
+      ${B.same ? `<td data-cc-cell>${escapeHtml(cc(i) || '—')}</td>` : `<td><input aria-label="Cost centre for pack ${p.seq}" data-cc="${i}" value="${escapeHtml(B.codes[i] || '')}" maxlength="20" style="width:110px;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--field);border-radius:6px"></td>`}</tr>`).join('')}</tbody>
+    <tfoot><tr><th scope="row">Total</th><td>${B.packs.length} packs</td><td></td><td>${B.box.boxSize}</td><td></td></tr></tfoot></table>`;
+  $('packTable').querySelectorAll('[data-cc]').forEach((inp) => inp.addEventListener('input', () => { B.codes[Number(inp.dataset.cc)] = inp.value; updateBar(); }));
+  updateBar();
+}
+function updateBar() {
+  const ready = B.packs.length && B.packs.every((_, i) => ccOk(cc(i)));
+  const label = B.same ? (cc(0) || 'no cost centre yet') : 'cost centre per pack';
+  $('barSum').textContent = B.packs.length ? `${B.packs.length} packs of ${B.packSize} · ${B.box.boxSize} sheets · ${label}` : 'Choose a pack size';
+  $('saveBtn').disabled = !ready;
+}
+
+$('discardBtn').addEventListener('click', () => { if (confirm('Discard this box? Nothing has been saved.')) reset(); });
+
+$('saveBtn').addEventListener('click', async () => {
+  setBusy($('saveBtn'), true, 'Saving…');
+  showAlert('pageAlert', '');
+  try {
+    const out = await fp10('submit-packdown', {
+      ...B.box, packSize: B.packSize, sameCostCentre: B.same,
+      costCentres: B.same ? [cc(0)] : B.packs.map((_, i) => cc(i)),
+    });
+    B.saved = await loadSession(out.sessionId);
+    B.packs = [];
+    const s = B.saved;
+    $('savedSummary').textContent = `${s.rows.length} packs of ${s.rows[0].sheet_count} · ${s.rows[0].first_serial} – ${s.rows[s.rows.length - 1].last_serial} · booked out by ${s.processedBy} · ${formatDateTimeGB(s.createdAt)}`;
+    $('savedUntil').textContent = `Can be downloaded again until ${availableUntil(s.createdAt)}`;
+    setStep(3);
+    window.scrollTo({ top: 0 });
+    downloadPdf(buildPackAll(s, await trustLogo(ME)), `FP10SS_PackDown_${dateTag(s.createdAt)}.pdf`);
+  } catch (err) {
+    showAlert('pageAlert', err.message);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } finally {
+    setBusy($('saveBtn'), false);
+  }
+});
+
+// ── Step 3 ──────────────────────────────────────────────────────────────────
+$('dlAll').addEventListener('click', async () => downloadPdf(buildPackAll(B.saved, await trustLogo(ME)), `FP10SS_PackDown_${dateTag(B.saved.createdAt)}.pdf`));
+$('dlLog').addEventListener('click', async () => downloadPdf(buildPackLog(B.saved, await trustLogo(ME)), `FP10SS_PackDown_Log_${dateTag(B.saved.createdAt)}.pdf`));
+$('dlSheets').addEventListener('click', async () => downloadPdf(buildPackSheets(B.saved, await trustLogo(ME)), `FP10SS_PackDown_Sheets_${dateTag(B.saved.createdAt)}.pdf`));
+$('newBtn').addEventListener('click', reset);
+
+function reset() {
+  Object.assign(B, { box: null, packSize: null, packs: [], same: true, codes: [], saved: null });
+  serials.forEach((i) => { i.value = ''; });
+  $('ccOne').value = ''; setSame(true);
+  showAlert('pageAlert', ''); showAlert('boxAlert', '');
+  setStep(1); serials[0].focus();
+}
+window.addEventListener('beforeunload', (e) => { if (B.packs.length) { e.preventDefault(); e.returnValue = ''; } });
+</script>
+</body>
+</html>

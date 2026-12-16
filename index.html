@@ -1,99 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>FP10 Manager 2</title>
-<link rel="stylesheet" href="shared/app.css"/>
-<style>
-  .hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-  .trust-logo { max-height: 64px; max-width: 260px; object-fit: contain; display: none; }
-  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
-  .tool {
-    display: flex; flex-direction: column; gap: 10px;
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    padding: 24px; text-decoration: none; color: var(--text); box-shadow: var(--shadow);
-    border-top: 4px solid var(--accent);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    animation: fadeUp 0.45s ease both;
-  }
-  .tool:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(26,39,68,0.14); }
-  .tool.hnc { border-top-color: var(--green-brand); }
-  .tool:nth-child(2) { animation-delay: 0.06s; }
-  .tool:nth-child(3) { animation-delay: 0.12s; }
-  .tool .tag { font-size: 0.72em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-hint); }
-  .tool h2 { margin: 0; font-size: 1.25em; font-weight: 800; color: var(--heading); }
-  .tool p { margin: 0; color: var(--text-muted); font-size: 0.9em; line-height: 1.6; flex: 1; }
-  .tool .go { font-weight: 700; font-size: 0.88em; color: var(--accent); }
-  .tool.hnc .go { color: #2e7d32; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
 </head>
-<body>
-
-<nav class="top-nav">
-  <div class="top-nav-inner">
-    <a class="brand" href="index.html">
-      <div class="brand-bar"></div>
-      <div class="brand-text">
-        <span class="brand-eyebrow">by ED&amp;G™</span>
-        <span class="brand-name">FP10 Manager <span class="accent">2</span></span>
-      </div>
-    </a>
-    <div class="nav-actions">
-      <button class="btn-nav" onclick="signOut()">Sign out</button>
+<body class="auth">
+<div class="auth-bg" aria-hidden="true">
+  <span style="--s:110px;--c:#12a0ad;--o:.10;--d:14s;left:4%;top:55%"></span>
+  <span style="--s:80px;--c:#4caf50;--o:.12;--d:18s;left:24%;top:72%"></span>
+  <span style="--s:90px;--c:#12a0ad;--o:.08;--d:16s;left:72%;top:6%"></span>
+  <span style="--s:70px;--c:#4caf50;--o:.12;--d:12s;left:82%;top:66%"></span>
+  <span style="--s:40px;--c:#1a2744;--o:.06;--d:20s;left:50%;top:84%"></span>
+</div>
+<div class="auth-wrap">
+  <section class="auth-card" aria-labelledby="h">
+    <div class="auth-brand">
+      <svg width="34" height="30" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>
+      <span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="small muted">by ED&amp;G™</span></span>
     </div>
-  </div>
-</nav>
-
-<main class="wrap">
-  <div class="card hero">
-    <div>
-      <div class="section-heading" style="margin:0;">
-        <div class="eyebrow" id="trustName">&nbsp;</div>
-        <h1>Welcome, <span class="accent" id="firstName"></span></h1>
-        <div class="heading-rule"></div>
-      </div>
-      <p class="subtitle" style="margin:12px 0 0;">Choose a tool to get started.</p>
-    </div>
-    <img class="trust-logo" id="trustLogo" alt="Trust logo"/>
-  </div>
-
-  <div class="tools">
-    <a class="tool hnc" href="hnc.html">
-      <span class="tag">Handwritten pads</span>
-      <h2>FP10HNC Manager</h2>
-      <p>Book out FP10HNC pads. Enter the first three serials of each pad to generate its cover sheet, tracking register and the pharmacy session log.</p>
-      <span class="go">Open →</span>
-    </a>
-    <a class="tool" href="ss.html#stack">
-      <span class="tag">FP10SS · Single sheets</span>
-      <h2>Stack Counter</h2>
-      <p>Count an unknown stack of FP10SS sheets from the first three serials and the last serial, then print the Pharmacy / Ward copy log.</p>
-      <span class="go">Open →</span>
-    </a>
-    <a class="tool" href="ss.html#pack-down">
-      <span class="tag">FP10SS · Single sheets</span>
-      <h2>Pack Down</h2>
-      <p>Split a box of 2000 into equal packs (e.g. 100, 200, 400). Get the exact first and last serial of every pack, with a session log and booking-out sheets.</p>
-      <span class="go">Open →</span>
-    </a>
-  </div>
-</main>
-
-<footer class="app-footer" data-app-footer></footer>
+    <h1 id="h" style="font-size:24px">Sign in</h1>
+    <div id="alert"></div>
+    <form id="form" class="stack" novalidate>
+      <label class="field">User ID<input id="userId" autocomplete="username" required></label>
+      <label class="field">Passcode<input id="passcode" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" type="submit" id="btn">Sign in</button>
+    </form>
+    <p class="small" style="text-align:center">New here? <a href="signup.html">Create an account with your trust's sign-up code</a></p>
+    <p class="small muted" style="text-align:center">Forgotten your passcode? Ask your pharmacy to reset it.</p>
+  </section>
+</div>
+<div class="auth-lockup">ED&amp;G™ · Evolve Digital and Governance<br><a href="user-notice.html">User notice</a></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="shared/fp10-api.js"></script>
 <script>
-  requirePage('user').then((me) => {
-    document.getElementById('firstName').textContent = me.first_name;
-    document.getElementById('trustName').textContent = me.trust ? me.trust.name : '';
-    if (me.trust && me.trust.logoUrl) {
-      const img = document.getElementById('trustLogo');
-      img.src = me.trust.logoUrl;
-      img.style.display = 'block';
-    }
-  });
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data?.session) {
+    const me = await loadMe();
+    if (me && me.active) location.replace(me.role === 'admin' ? 'admin.html' : 'home.html');
+  }
+})();
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const userId = $('userId').value.trim();
+  const passcode = $('passcode').value;
+  if (!userId || !passcode) return showAlert('alert', 'Enter your User ID and passcode.');
+  setBusy($('btn'), true, 'Signing in…');
+  try {
+    const me = await signIn(userId, passcode);
+    location.replace(me.role === 'admin' ? 'admin.html' : 'home.html');
+  } catch (err) {
+    showAlert('alert', err.message);
+    setBusy($('btn'), false);
+  }
+});
 </script>
 </body>
 </html>

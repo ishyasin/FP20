@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body>
+<header class="topbar" data-topbar="FP10 Manager 4"></header>
+<div class="tri"><div></div><div></div><div></div></div>
+<main>
+  <div class="page-head">
+    <div class="title">
+      <h1>What are you booking out?</h1>
+      <div class="tri short"><div></div><div></div><div></div></div>
+      <p class="muted">Pick the form type in front of you. Each tool walks you through it in three steps.</p>
+    </div>
+    <img id="trustLogo" alt="" style="max-height:64px;max-width:200px;display:none">
+  </div>
+
+  <div class="tiles">
+    <a class="tile" href="hnc.html" style="border-top:5px solid var(--navy)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-navy">FP10HNC</span><span class="small muted">Pads</span></div>
+      <h2>FP10HNC Manager</h2>
+      <p class="muted">Handwritten pads. Enter the first three serials of each pad and get its register, cover sheet and the session log.</p>
+      <span class="go">Start a session →</span>
+    </a>
+    <a class="tile" href="stack.html" style="border-top:5px solid var(--teal)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-teal">FP10SS</span><span class="small muted">Loose stack</span></div>
+      <h2>Stack Counter</h2>
+      <p class="muted">Count an unknown number of single sheets from the first three serials on top and the last serial at the bottom.</p>
+      <span class="go">Count a stack →</span>
+    </a>
+    <a class="tile" href="packdown.html" style="border-top:5px solid var(--green)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-green">FP10SS</span><span class="small muted">Box of 2000</span></div>
+      <h2>Pack Down</h2>
+      <p class="muted">Split a full box into equal packs. Every pack gets its own register, all in one session.</p>
+      <span class="go">Break down a box →</span>
+    </a>
+  </div>
+
+  <section class="card" aria-labelledby="recentH">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline">
+      <h2 id="recentH">Your sessions in the last 24 hours</h2>
+      <span class="small muted">Sessions are deleted 24 hours after saving.</span>
+    </div>
+    <div id="recentAlert"></div>
+    <div id="recent" class="table-wrap"><div class="empty">Loading…</div></div>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script src="shared/pdf.js"></script>
+<script src="shared/sessions.js"></script>
+<script>
+const TOOL_LABEL = { hnc: 'FP10HNC', ss_stack: 'Stack Counter', ss_packdown: 'Pack Down' };
+let ME = null;
+
+requirePage('user').then(async (me) => {
+  ME = me;
+  if (me.trust.logoUrl) { $('trustLogo').src = me.trust.logoUrl; $('trustLogo').alt = `${me.trust.name} logo`; $('trustLogo').style.display = ''; }
+  try {
+    const { sessions } = await fp10('list-my-sessions');
+    if (!sessions.length) { $('recent').innerHTML = '<div class="empty">Nothing saved in the last 24 hours.</div>'; return; }
+    $('recent').innerHTML = `<table class="t"><thead><tr>
+      <th scope="col">Saved</th><th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
+      ${sessions.map((s) => `<tr><td>${escapeHtml(formatDateTimeGB(s.createdAt))}</td><td>${TOOL_LABEL[s.tool] || s.tool}</td><td>${escapeHtml(s.deptCode)}</td><td>${s.registers}</td><td>${s.forms}</td><td>${escapeHtml(availableUntil(s.createdAt))}</td>
+      <td><button class="btn btn-secondary btn-sm" data-sid="${escapeHtml(s.sessionId)}">Download again</button></td></tr>`).join('')}
+      </tbody></table>`;
+    $('recent').querySelectorAll('[data-sid]').forEach((b) => b.addEventListener('click', async () => {
+      setBusy(b, true, 'Preparing…');
+      try { await downloadSavedSession(b.dataset.sid, ME); showAlert('recentAlert', ''); }
+      catch (err) { showAlert('recentAlert', err.message); }
+      finally { setBusy(b, false); }
+    }));
+  } catch (err) {
+    $('recent').innerHTML = '';
+    showAlert('recentAlert', err.message);
+  }
+});
+</script>
+</body>
+</html>

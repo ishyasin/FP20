@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack Counter · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body>
+<header class="topbar" data-topbar="FP10 Manager 4"></header>
+<div class="tri"><div></div><div></div><div></div></div>
+<main id="main">
+  <div class="page-head">
+    <div class="title"><a href="home.html" class="small">← All tools</a><h1>Stack Counter <span class="pill pill-teal" style="vertical-align:middle">FP10SS</span></h1></div>
+    <ol class="steps" aria-label="Progress">
+      <li id="st1" class="current" aria-current="step">1 The stack</li>
+      <li id="st2">2 Check the count</li>
+      <li id="st3">3 Save &amp; download</li>
+    </ol>
+  </div>
+  <div id="pageAlert"></div>
+
+  <section id="step1" class="card top-teal" aria-labelledby="s1h" style="max-width:720px">
+    <h2 id="s1h">The stack</h2>
+    <p class="small muted">Take the first three serial numbers from the top of the stack, and the serial number of the bottom sheet.</p>
+    <form id="form" class="stack" novalidate>
+      <label class="field" style="max-width:280px">Department / FP10 code<input id="deptCode" maxlength="20" autocomplete="off" required></label>
+      <div class="grid-3">
+        <label class="field">1st serial (top)<input class="serial" id="s1"></label>
+        <label class="field">2nd serial<input class="serial" id="s2"></label>
+        <label class="field">3rd serial<input class="serial" id="s3"></label>
+      </div>
+      <label class="field" style="max-width:280px">Last serial (bottom sheet)<input class="serial" id="s4"></label>
+      <div id="formAlert"></div>
+      <button class="btn btn-primary" type="submit" id="countBtn" style="align-self:flex-start">Count sheets</button>
+    </form>
+  </section>
+
+  <section id="step2" class="card top-navy hidden" aria-labelledby="s2h" style="max-width:720px">
+    <h2 id="s2h">Check the count</h2>
+    <div class="strip" style="gap:32px">
+      <div class="kv"><span class="k">Sheets in the stack</span><span class="v" id="rTotal" style="font-size:32px"></span></div>
+      <div class="kv"><span class="k">First serial</span><span class="v serial" id="rFirst"></span></div>
+      <div class="kv"><span class="k">Last serial</span><span class="v serial" id="rLast"></span></div>
+      <div class="kv"><span class="k">Dept / FP10 code</span><span class="v" id="rDept"></span></div>
+    </div>
+    <p class="small muted">If this doesn't match the stack, go back and check the serial numbers.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <button class="btn btn-secondary" id="backBtn">Back</button>
+      <button class="btn btn-teal" id="saveBtn">Save &amp; download log</button>
+    </div>
+  </section>
+
+  <section id="step3" class="card top-green hidden" role="status" aria-labelledby="s3h" style="max-width:720px">
+    <h2 id="s3h">Stack saved</h2>
+    <p class="muted" id="savedSummary"></p>
+    <p class="small" style="font-weight:600;color:#8a4b00" id="savedUntil"></p>
+    <p class="small muted">The log has a Pharmacy copy and a Ward copy on one page. Cut along the dashed line.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <button class="btn btn-green" id="dlBtn">Download log again</button>
+      <button class="btn btn-secondary" id="newBtn">Count another stack</button>
+    </div>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script src="shared/pdf.js"></script>
+<script src="shared/sessions.js"></script>
+<script>
+let ME = null, INPUT = null, SAVED = null;
+const serials = [$('s1'), $('s2'), $('s3'), $('s4')];
+wireSerialInputs(serials, () => showAlert('formAlert', ''));
+requirePage('user').then((me) => { ME = me; });
+
+function setStep(n) {
+  [1, 2, 3].forEach((i) => {
+    $(`step${i}`).classList.toggle('hidden', i !== n);
+    $(`st${i}`).className = i < n ? 'done' : (i === n ? 'current' : '');
+    if (i === n) $(`st${i}`).setAttribute('aria-current', 'step'); else $(`st${i}`).removeAttribute('aria-current');
+  });
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const dept = $('deptCode').value.trim().toUpperCase();
+  if (!/^[A-Z0-9 /_-]{1,20}$/.test(dept)) return showAlert('formAlert', 'Department / FP10 code can only contain letters, numbers, spaces, / _ or - (max 20 characters).');
+  if (!serials.every((i) => isSerial(i.value))) return showAlert('formAlert', 'Each serial number must be exactly 11 digits.');
+  const [first, second, third, last] = serials.map((i) => i.value.trim());
+  setBusy($('countBtn'), true, 'Counting…');
+  try {
+    const { total } = await fp10('count-stack', { first, second, third, last });
+    INPUT = { deptCode: dept, first, second, third, last, total };
+    $('rTotal').textContent = total; $('rFirst').textContent = first; $('rLast').textContent = last; $('rDept').textContent = dept;
+    setStep(2);
+  } catch (err) {
+    showAlert('formAlert', err.message);
+  } finally {
+    setBusy($('countBtn'), false);
+  }
+});
+$('backBtn').addEventListener('click', () => setStep(1));
+
+$('saveBtn').addEventListener('click', async () => {
+  setBusy($('saveBtn'), true, 'Saving…');
+  showAlert('pageAlert', '');
+  try {
+    const out = await fp10('submit-stack', INPUT);
+    SAVED = await loadSession(out.sessionId);
+    const r = SAVED.rows[0];
+    $('savedSummary').textContent = `${r.sheet_count} sheets · ${r.first_serial} – ${r.last_serial} · ${r.dept_code} · ${formatDateTimeGB(SAVED.createdAt)}`;
+    $('savedUntil').textContent = `Can be downloaded again until ${availableUntil(SAVED.createdAt)}`;
+    setStep(3);
+    await download();
+  } catch (err) {
+    showAlert('pageAlert', err.message);
+  } finally {
+    setBusy($('saveBtn'), false);
+  }
+});
+
+async function download() {
+  const r = SAVED.rows[0];
+  downloadPdf(buildStack(SAVED, await trustLogo(ME)), `FP10SS_Stack_${r.dept_code}_${r.first_serial}-${r.last_serial}.pdf`);
+}
+$('dlBtn').addEventListener('click', download);
+$('newBtn').addEventListener('click', () => {
+  INPUT = null; SAVED = null;
+  serials.forEach((i) => { i.value = ''; });
+  showAlert('pageAlert', ''); showAlert('formAlert', '');
+  setStep(1); serials[0].focus();
+});
+</script>
+</body>
+</html>
