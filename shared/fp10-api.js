@@ -1,9 +1,9 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.0.1';
+const APP_VERSION = '4.2.0';
 
-const SUPABASE_URL = 'https://crohdbiuynltviecqepa.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_tdUjUZYRF8m-kLK8EnNDbA_i4Ri07sh';
+const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
 
 // Must match LOGIN_EMAIL_DOMAIN in the signup Edge Function. Accounts are
 // identified by User ID; this domain only forms the internal sign-in email.
@@ -63,12 +63,15 @@ async function callFn(fn, body, { auth = true } = {}) {
   let out = {};
   try { out = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
-    if (res.status === 401) { await sb.auth.signOut(); location.href = 'index.html'; }
+    if (res.status === 401 && auth) { await sb.auth.signOut(); location.href = 'index.html'; }
     throw new Error(out.error || 'Something went wrong. Please try again.');
   }
   return out;
 }
-const fp10 = (action, body = {}) => callFn('fp10-logic', { action, ...body });
+// The developer account names the trust it is working for on every save.
+const DEV_TRUST_KEY = 'fp10_dev_trust';
+function devTrustId() { try { return sessionStorage.getItem(DEV_TRUST_KEY) || ''; } catch { return ''; } }
+const fp10 = (action, body = {}) => callFn('fp10-logic', { action, ...(devTrustId() ? { trustId: devTrustId() } : {}), ...body });
 const adminApi = (action, body = {}) => callFn('admin', { action, ...body });
 const signupApi = (action, body = {}) => callFn('signup', { action, ...body }, { auth: false });
 
@@ -103,35 +106,70 @@ async function signOut() {
 
 // Guards a page: sends anyone not signed in, or with the wrong role, back to
 // the sign-in page. Resolves with the signed-in user's context.
-async function requirePage(role) {
+async function requirePage(roles) {
+  const allowed = Array.isArray(roles) ? roles : [roles];
   const { data } = await sb.auth.getSession();
   if (!data?.session) { location.replace('index.html'); return new Promise(() => {}); }
   const me = await loadMe();
-  if (!me || !me.active || me.role !== role || (role === 'user' && (!me.trust || !me.trust.active))) {
+  if (!me || !me.active || !allowed.includes(me.role) || (me.role === 'user' && (!me.trust || !me.trust.active))) {
     await sb.auth.signOut();
     location.replace('index.html');
     return new Promise(() => {});
   }
   renderChrome(me);
   if (me.mustResetPassword) openPasscodeChange();
+  if (me.role === 'admin' && document.body.hasAttribute('data-tools')) await mountDevBar(me);
   return me;
 }
 
+// Developer bar on the tool pages: pick which trust this work is for.
+// The chosen trust's name and logo then stand in for the user's own.
+async function mountDevBar(me) {
+  const bar = document.createElement('div');
+  bar.className = 'devbar';
+  bar.innerHTML = `<div class="inner"><strong>Developer</strong>
+    <label>Working for <select id="devTrust" aria-label="Trust this session is for"><option value="">Loading trusts…</option></select></label>
+    <a href="admin.html">Back to Developer panel</a></div>`;
+  (document.querySelector('.topbar') || document.body.firstElementChild).after(bar);
+  const sel = $('devTrust');
+  let trusts = [];
+  try { ({ trusts } = await adminApi('list-trusts')); } catch (err) { sel.innerHTML = '<option value="">Could not load trusts</option>'; return; }
+  if (!trusts.length) { sel.innerHTML = '<option value="">No trusts yet: add one in the Developer panel</option>'; return; }
+  let chosen = devTrustId();
+  if (!trusts.some((t) => t.id === chosen)) chosen = trusts[0].id;
+  sel.innerHTML = trusts.map((t) => `<option value="${t.id}" ${t.id === chosen ? 'selected' : ''}>${escapeHtml(t.name)}${t.active ? '' : ' (suspended)'}</option>`).join('');
+  const apply = () => {
+    const t = trusts.find((x) => x.id === sel.value);
+    try { sessionStorage.setItem(DEV_TRUST_KEY, t.id); } catch { /* storage unavailable */ }
+    me.trust = { id: t.id, name: t.name, logoPath: t.logo_path, logoUrl: logoUrl(t.logo_path), active: t.active };
+    document.dispatchEvent(new CustomEvent('devtrust', { detail: me.trust }));
+  };
+  sel.addEventListener('change', apply);
+  apply();
+}
+
 // ── Page chrome ─────────────────────────────────────────────────────────────
-const MARK_SVG = '<svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>';
+const MARK_SVG = '<svg width="32" height="28" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>';
+
+function initials(me) {
+  return `${(me.firstName || '?')[0] || ''}${(me.lastName || '')[0] || ''}`.toUpperCase();
+}
 
 function renderChrome(me) {
   const top = document.querySelector('[data-topbar]');
   if (top) {
-    const title = top.dataset.topbar || 'FP10 Manager 4';
-    top.innerHTML = `
-      <a class="brand" href="${me.role === 'admin' ? 'admin.html' : 'home.html'}">${MARK_SVG}
-        <span class="brand-text"><span class="brand-name">${escapeHtml(title)}</span><span class="brand-sub">by ED&amp;G™</span></span></a>
+    const crumb = top.dataset.topbar;
+    top.innerHTML = `<div class="inner">
+      <div class="crumb">
+        <a class="brand" href="home.html">${MARK_SVG}<span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="brand-sub">by ED&amp;G™</span></span></a>
+        ${crumb ? `<span class="sep" aria-hidden="true">/</span><span>${escapeHtml(crumb)}</span>` : ''}
+      </div>
       <div class="topbar-right">
-        ${me.trust ? `<span class="topbar-trust">${escapeHtml(me.trust.name)}</span>` : ''}
-        <span class="topbar-user">${escapeHtml(me.fullName)}</span>
+        ${me.role === 'admin' ? '<a class="link-light" href="admin.html">Developer panel</a>' : ''}
+        ${me.trust && me.role !== 'admin' ? `<span class="topbar-trust">${escapeHtml(me.trust.name)}</span>` : ''}
+        <span class="topbar-user"><span class="avatar" aria-hidden="true">${escapeHtml(initials(me))}</span>${escapeHtml(me.fullName)}</span>
         <button type="button" class="link-light" id="signOutBtn">Sign out</button>
-      </div>`;
+      </div></div>`;
     $('signOutBtn').addEventListener('click', signOut);
   }
   renderFooter();

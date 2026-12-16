@@ -6,44 +6,73 @@
 <title>FP10 Manager 4 by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
 </head>
-<body>
-<header class="topbar" data-topbar="FP10 Manager 4"></header>
-<div class="tri"><div></div><div></div><div></div></div>
-<main>
-  <div class="page-head">
-    <div class="title">
-      <h1>What are you booking out?</h1>
-      <div class="tri short"><div></div><div></div><div></div></div>
-      <p class="muted">Pick the form type in front of you. Each tool walks you through it in three steps.</p>
+<body data-tools>
+<header class="topbar" data-topbar=""></header>
+<section class="hero" aria-labelledby="greet">
+  <svg class="shapes" aria-hidden="true" viewBox="0 0 1440 260" preserveAspectRatio="xMaxYMid slice">
+    <path d="M1440 260 L1440 40 L1310 260 Z" fill="#12a0ad" opacity=".25"></path>
+    <path d="M1360 260 L1250 90 L1140 260 Z" fill="#4caf50" opacity=".2"></path>
+    <path d="M1440 0 L1380 110 L1440 110 Z" fill="#4caf50" opacity=".25"></path>
+  </svg>
+  <div class="inner">
+    <div class="stack" style="gap:10px">
+      <span class="eyebrow" id="trustName"></span>
+      <h1 id="greet">Welcome</h1>
+      <p>What are you booking out?</p>
     </div>
-    <img id="trustLogo" alt="" style="max-height:64px;max-width:200px;display:none">
+    <div class="logo-box" id="logoBox"><img id="trustLogo" alt=""></div>
   </div>
-
+</section>
+<main class="lifted">
   <div class="tiles">
-    <a class="tile" href="hnc.html" style="border-top:5px solid var(--navy)">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-navy">FP10HNC</span><span class="small muted">Pads</span></div>
-      <h2>FP10HNC Manager</h2>
-      <p class="muted">Handwritten pads. Enter the first three serials of each pad and get its register, cover sheet and the session log.</p>
-      <span class="go">Start a session →</span>
+    <a class="tile" href="hnc.html">
+      <div class="art" style="background:#e7edf6"><svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
+        <rect x="38" y="14" width="74" height="88" rx="6" fill="#ffffff" stroke="#0f1b33" stroke-width="2.5"></rect>
+        <rect x="38" y="14" width="74" height="16" rx="6" fill="#0f1b33"></rect>
+        <path d="M50 44 H100 M50 56 H100 M50 68 H90 M50 80 H96" stroke="#9fb1cf" stroke-width="3" stroke-linecap="round"></path>
+        <circle cx="112" cy="90" r="16" fill="#4caf50"></circle><path d="M105 90 l5 5 l9 -10" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      <div class="body">
+        <span class="pill pill-navy" style="align-self:flex-start">FP10HNC</span>
+        <h2>FP10HNC Manager</h2>
+        <p>Handwritten pads. Three serials per pad gives you its register, cover sheet and the session log.</p>
+        <span class="go">Start a session →</span>
+      </div>
     </a>
-    <a class="tile" href="stack.html" style="border-top:5px solid var(--teal)">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-teal">FP10SS</span><span class="small muted">Loose stack</span></div>
-      <h2>Stack Counter</h2>
-      <p class="muted">Count an unknown number of single sheets from the first three serials on top and the last serial at the bottom.</p>
-      <span class="go">Count a stack →</span>
+    <a class="tile" href="stack.html">
+      <div class="art" style="background:#dcf1f3"><svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
+        <rect x="30" y="64" width="90" height="12" rx="3" fill="#ffffff" stroke="#0a6f7a" stroke-width="2"></rect>
+        <rect x="30" y="52" width="90" height="12" rx="3" fill="#ffffff" stroke="#0a6f7a" stroke-width="2"></rect>
+        <rect x="30" y="40" width="90" height="12" rx="3" fill="#ffffff" stroke="#0a6f7a" stroke-width="2"></rect>
+        <rect x="30" y="28" width="90" height="12" rx="3" fill="#12a0ad"></rect>
+        <path d="M130 30 V74" stroke="#0f1b33" stroke-width="2.5" stroke-linecap="round"></path><path d="M125 35 l5 -6 l5 6 M125 69 l5 6 l5 -6" stroke="#0f1b33" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+      <div class="body">
+        <span class="pill pill-teal" style="align-self:flex-start">FP10SS</span>
+        <h2>Stack Counter</h2>
+        <p>A loose stack of single sheets. Top three serials and the bottom one give you the exact count.</p>
+        <span class="go">Count a stack →</span>
+      </div>
     </a>
-    <a class="tile" href="packdown.html" style="border-top:5px solid var(--green)">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill pill-green">FP10SS</span><span class="small muted">Box of 2000</span></div>
-      <h2>Pack Down</h2>
-      <p class="muted">Split a full box into equal packs. Every pack gets its own register, all in one session.</p>
-      <span class="go">Break down a box →</span>
+    <a class="tile" href="packdown.html">
+      <div class="art" style="background:#e2f3e3"><svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
+        <path d="M20 44 L50 30 L80 44 L50 58 Z" fill="#4caf50"></path>
+        <path d="M20 44 V78 L50 92 V58 Z" fill="#2b6a2e"></path><path d="M80 44 V78 L50 92 V58 Z" fill="#3b8f3f"></path>
+        <path d="M88 64 H100" stroke="#0f1b33" stroke-width="2.5" stroke-linecap="round"></path><path d="M96 60 l4 4 l-4 4" stroke="#0f1b33" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect x="106" y="34" width="28" height="12" rx="3" fill="#ffffff" stroke="#2b6a2e" stroke-width="2"></rect>
+        <rect x="106" y="52" width="28" height="12" rx="3" fill="#ffffff" stroke="#2b6a2e" stroke-width="2"></rect>
+        <rect x="106" y="70" width="28" height="12" rx="3" fill="#ffffff" stroke="#2b6a2e" stroke-width="2"></rect></svg></div>
+      <div class="body">
+        <span class="pill pill-green" style="align-self:flex-start">FP10SS</span>
+        <h2>Pack Down</h2>
+        <p>A full box of 2000. Split it into equal packs, one register each, in one session.</p>
+        <span class="go">Break down a box →</span>
+      </div>
     </a>
   </div>
 
   <section class="card" aria-labelledby="recentH">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline">
-      <h2 id="recentH">Your sessions in the last 24 hours</h2>
-      <span class="small muted">Sessions are deleted 24 hours after saving.</span>
+      <h2 id="recentH">Your last 24 hours</h2>
+      <span class="small faint">Sessions are deleted 24 hours after saving</span>
     </div>
     <div id="recentAlert"></div>
     <div id="recent" class="table-wrap"><div class="empty">Loading…</div></div>
@@ -61,20 +90,28 @@
 const TOOL_LABEL = { hnc: 'FP10HNC', ss_stack: 'Stack Counter', ss_packdown: 'Pack Down' };
 let ME = null;
 
-requirePage('user').then(async (me) => {
+requirePage(['user', 'admin']).then(async (me) => {
   ME = me;
-  if (me.trust.logoUrl) { $('trustLogo').src = me.trust.logoUrl; $('trustLogo').alt = `${me.trust.name} logo`; $('trustLogo').style.display = ''; }
+  const hour = new Date().getHours();
+  $('greet').textContent = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${me.firstName}`;
+  const showLogo = (t) => {
+    $('trustName').textContent = t ? t.name : '';
+    if (t && t.logoUrl) { $('trustLogo').src = t.logoUrl; $('trustLogo').alt = `${t.name} logo`; $('logoBox').style.display = 'flex'; }
+    else $('logoBox').style.display = 'none';
+  };
+  showLogo(me.trust);
+  document.addEventListener('devtrust', (e) => showLogo(e.detail));
   try {
     const { sessions } = await fp10('list-my-sessions');
     if (!sessions.length) { $('recent').innerHTML = '<div class="empty">Nothing saved in the last 24 hours.</div>'; return; }
     $('recent').innerHTML = `<table class="t"><thead><tr>
-      <th scope="col">Saved</th><th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
-      ${sessions.map((s) => `<tr><td>${escapeHtml(formatDateTimeGB(s.createdAt))}</td><td>${TOOL_LABEL[s.tool] || s.tool}</td><td>${escapeHtml(s.deptCode)}</td><td>${s.registers}</td><td>${s.forms}</td><td>${escapeHtml(availableUntil(s.createdAt))}</td>
+      <th scope="col">Saved</th>${ME.role === 'admin' ? '<th scope="col">Trust</th>' : ''}<th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
+      ${sessions.map((s) => `<tr><td>${escapeHtml(formatDateTimeGB(s.createdAt))}</td>${ME.role === 'admin' ? `<td>${escapeHtml(s.trustName || '')}</td>` : ''}<td>${TOOL_LABEL[s.tool] || s.tool}</td><td>${escapeHtml(s.deptCode)}</td><td>${s.registers}</td><td>${s.forms}</td><td>${escapeHtml(availableUntil(s.createdAt))}</td>
       <td><button class="btn btn-secondary btn-sm" data-sid="${escapeHtml(s.sessionId)}">Download again</button></td></tr>`).join('')}
       </tbody></table>`;
     $('recent').querySelectorAll('[data-sid]').forEach((b) => b.addEventListener('click', async () => {
       setBusy(b, true, 'Preparing…');
-      try { await downloadSavedSession(b.dataset.sid, ME); showAlert('recentAlert', ''); }
+      try { await downloadSavedSession(b.dataset.sid); showAlert('recentAlert', ''); }
       catch (err) { showAlert('recentAlert', err.message); }
       finally { setBusy(b, false); }
     }));

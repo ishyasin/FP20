@@ -7,22 +7,38 @@
 <link rel="stylesheet" href="shared/theme.css">
 </head>
 <body class="auth">
-<div class="auth-bg" aria-hidden="true">
-  <span style="--s:110px;--c:#12a0ad;--o:.10;--d:14s;left:4%;top:55%"></span>
-  <span style="--s:80px;--c:#4caf50;--o:.12;--d:18s;left:24%;top:72%"></span>
-  <span style="--s:90px;--c:#12a0ad;--o:.08;--d:16s;left:72%;top:6%"></span>
-  <span style="--s:70px;--c:#4caf50;--o:.12;--d:12s;left:82%;top:66%"></span>
-</div>
-<div class="auth-wrap">
-  <section class="auth-card" aria-labelledby="h" id="card">
-    <div class="auth-brand">
-      <svg width="34" height="30" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>
-      <span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="small muted">by ED&amp;G™</span></span>
+<div class="split">
+  <section class="split-hero" aria-label="About FP10 Manager">
+    <svg class="shapes" aria-hidden="true" viewBox="0 0 720 900" preserveAspectRatio="xMaxYMax slice">
+      <path style="--d:18s" d="M720 900 L720 380 L470 900 Z" fill="#12a0ad" opacity=".22"></path>
+      <path style="--d:14s" d="M720 380 L560 700 L720 700 Z" fill="#4caf50" opacity=".28"></path>
+      <path style="--d:20s" d="M600 900 L470 650 L340 900 Z" fill="#12a0ad" opacity=".14"></path>
+      <path style="--d:12s" d="M720 120 L640 280 L720 280 Z" fill="#4caf50" opacity=".18"></path>
+      <path style="--d:16s" d="M560 700 L470 900 L650 900 Z" fill="#4caf50" opacity=".16"></path>
+      <path style="--d:22s" d="M720 0 L720 120 L660 0 Z" fill="#12a0ad" opacity=".2"></path>
+    </svg>
+    <div class="auth-brand" style="display:flex;align-items:center;gap:14px">
+      <svg width="44" height="38" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50"></path></svg>
+      <div class="brand-text"><span style="font-size:20px;font-weight:600">FP10 Manager 4</span><span style="font-size:13px;color:#9fb1cf">by ED&amp;G™ · Evolve Digital and Governance</span></div>
     </div>
-    <div class="stack" style="gap:6px">
-      <h1 id="h" style="font-size:24px">Create your account</h1>
-      <p class="small muted">Your pharmacy will give you a sign-up code. It links your account to your trust.</p>
+    <div class="lead">
+      <span class="eyebrow">Controlled stationery</span>
+      <h1>Every FP10, booked out and accounted for.</h1>
+      <p>Type three serial numbers. FP10 Manager works out the rest of the pad, stack or box, checks it against everything booked out in the last day, and prints the registers ready to sign.</p>
     </div>
+    <div class="feats">
+      <div class="feat"><span>FP10HNC</span><span>Pads and registers</span></div>
+      <div class="feat"><span>FP10SS</span><span>Stack Counter</span></div>
+      <div class="feat"><span>FP10SS</span><span>Pack Down</span></div>
+    </div>
+    <div class="ticker" aria-hidden="true"><span>47898569856 → 47898570341 · 50 forms ✓</span><span>41417960019 → 41417980001 · 2000 sheets ✓</span></div>
+  </section>
+  <section class="split-form" aria-labelledby="h">
+    <div class="box" id="card">
+      <div class="stack" style="gap:8px">
+        <h2 id="h" style="font-size:32px">Create your account</h2><div class="rule3"><i></i><i></i><i></i></div>
+        <p class="muted">Your pharmacy will give you a sign-up code. It links your account to your trust.</p>
+      </div>
     <div id="alert"></div>
     <form id="form" class="stack" novalidate>
       <label class="field">Trust sign-up code<input id="code" class="serial" autocomplete="off" autocapitalize="characters" required></label>
@@ -40,10 +56,11 @@
       <p class="small muted">Your name is printed on the logs you generate, so use your full name. Your email is only used to identify your account; nothing is sent to it.</p>
       <button class="btn btn-primary" type="submit" id="btn">Create account</button>
     </form>
-    <p class="small" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>
+      <p class="small" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>
+      <p class="small faint" style="text-align:center"><a href="user-notice.html">User notice</a> · <a href="mailto:support@edandg.com">support@edandg.com</a></p>
+    </div>
   </section>
 </div>
-<div class="auth-lockup">ED&amp;G™ · Evolve Digital and Governance<br><a href="user-notice.html">User notice</a></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="shared/fp10-api.js"></script>
@@ -82,8 +99,7 @@ $('form').addEventListener('submit', async (e) => {
       email: v('email'), userId: v('userId'), passcode: $('pc1').value,
     });
     $('card').innerHTML = `
-      <div class="auth-brand">${MARK_SVG}<span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="small muted">by ED&amp;G™</span></span></div>
-      <h1 style="font-size:24px">Account created</h1>
+      <div class="stack" style="gap:8px"><h2 style="font-size:32px">Account created</h2><div class="rule3"><i></i><i></i><i></i></div></div>
       <div class="alert alert-success">You've joined <strong>${escapeHtml(out.trustName)}</strong>. Sign in with User ID <strong>${escapeHtml(out.userId)}</strong>.</div>
       <a class="btn btn-primary" href="index.html">Go to sign in</a>`;
   } catch (err) {

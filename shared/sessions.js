@@ -2,8 +2,9 @@
 // Used straight after saving and for "Download again" within 24 hours.
 
 const _logoCache = {};
-async function trustLogo(me) {
-  const url = me?.trust?.logoUrl;
+// Logo of the trust a saved session belongs to.
+async function trustLogo(session) {
+  const url = session?.trust?.logoPath ? logoUrl(session.trust.logoPath) : null;
   if (!url) return null;
   if (!(url in _logoCache)) _logoCache[url] = await fetchLogoDataUrl(url);
   return _logoCache[url];
@@ -94,9 +95,9 @@ function buildPackSheets(session, logo) {
 }
 
 // Downloads everything for a saved session as one PDF.
-async function downloadSavedSession(sessionId, me) {
+async function downloadSavedSession(sessionId) {
   const session = await loadSession(sessionId);
-  const logo = await trustLogo(me);
+  const logo = await trustLogo(session);
   const code = session.rows[0].dept_code;
   const tag = dateTag(session.createdAt);
   if (session.tool === 'hnc') downloadPdf(buildHncAll(session, logo), `FP10HNC_Session_${code}_${tag}.pdf`);

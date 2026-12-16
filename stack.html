@@ -6,16 +6,15 @@
 <title>Stack Counter · FP10 Manager 4 by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
 </head>
-<body>
-<header class="topbar" data-topbar="FP10 Manager 4"></header>
-<div class="tri"><div></div><div></div><div></div></div>
+<body data-tools>
+<header class="topbar" data-topbar="Stack Counter"></header>
 <main id="main">
   <div class="page-head">
     <div class="title"><a href="home.html" class="small">← All tools</a><h1>Stack Counter <span class="pill pill-teal" style="vertical-align:middle">FP10SS</span></h1></div>
     <ol class="steps" aria-label="Progress">
-      <li id="st1" class="current" aria-current="step">1 The stack</li>
-      <li id="st2">2 Check the count</li>
-      <li id="st3">3 Save &amp; download</li>
+      <li id="st1" class="current" aria-current="step"><span class="n">1</span>The stack</li>
+      <li id="st2"><span class="n">2</span>Check the count</li>
+      <li id="st3"><span class="n">3</span>Save &amp; download</li>
     </ol>
   </div>
   <div id="pageAlert"></div>
@@ -74,7 +73,7 @@
 let ME = null, INPUT = null, SAVED = null;
 const serials = [$('s1'), $('s2'), $('s3'), $('s4')];
 wireSerialInputs(serials, () => showAlert('formAlert', ''));
-requirePage('user').then((me) => { ME = me; });
+requirePage(['user', 'admin']).then((me) => { ME = me; });
 
 function setStep(n) {
   [1, 2, 3].forEach((i) => {
@@ -124,7 +123,7 @@ $('saveBtn').addEventListener('click', async () => {
 
 async function download() {
   const r = SAVED.rows[0];
-  downloadPdf(buildStack(SAVED, await trustLogo(ME)), `FP10SS_Stack_${r.dept_code}_${r.first_serial}-${r.last_serial}.pdf`);
+  downloadPdf(buildStack(SAVED, await trustLogo(SAVED)), `FP10SS_Stack_${r.dept_code}_${r.first_serial}-${r.last_serial}.pdf`);
 }
 $('dlBtn').addEventListener('click', download);
 $('newBtn').addEventListener('click', () => {

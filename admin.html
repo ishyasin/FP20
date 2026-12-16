@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · FP10 Manager 4 by ED&amp;G™</title>
+<title>Developer · FP10 Manager 4 by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
 <style>
 .trust-item { text-align: left; font: inherit; width: 100%; background: #fff; color: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
@@ -18,11 +18,10 @@
 </style>
 </head>
 <body>
-<header class="topbar" data-topbar="FP10 Manager 4 · Admin"></header>
-<div class="tri"><div></div><div></div><div></div></div>
+<header class="topbar" data-topbar="Developer panel"></header>
 <main style="max-width:1240px">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
-    <h1>Admin</h1>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><h1>Developer</h1><a class="btn btn-secondary btn-sm" href="home.html">Open the FP10 tools</a></div>
     <div class="tabs" role="tablist" style="background:var(--navy);padding:5px;border-radius:999px">
       <button role="tab" aria-selected="true" id="tabTrusts">Trusts &amp; users</button>
       <button role="tab" aria-selected="false" id="tabActivity">Activity (last 24 h)</button>
@@ -130,7 +129,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="shared/fp10-api.js"></script>
+<script src="shared/pdf.js"></script>
+<script src="shared/sessions.js"></script>
 <script>
 const A = { trusts: [], selected: null, users: [], banned: [], filter: 'all', editing: null };
 const TOOL_LABEL = { hnc: 'FP10HNC', ss_stack: 'Stack Counter', ss_packdown: 'Pack Down' };
@@ -428,9 +431,15 @@ async function loadActivity() {
   try {
     const { activity } = await adminApi('list-activity', body);
     const trustName = (id) => (A.trusts.find((t) => t.id === id) || {}).name || '—';
-    $('actTable').innerHTML = activity.length ? `<table class="t"><thead><tr><th scope="col">Saved</th><th scope="col">Trust</th><th scope="col">By</th><th scope="col">Tool</th><th scope="col">#</th><th scope="col">Dept / cost centre</th><th scope="col">First serial</th><th scope="col">Last serial</th><th scope="col">Sheets</th></tr></thead><tbody>
-      ${activity.map((a) => `<tr><td>${escapeHtml(formatDateTimeGB(a.created_at))}</td><td>${escapeHtml(trustName(a.trust_id))}</td><td>${escapeHtml(a.created_by_name)}</td><td>${TOOL_LABEL[a.tool]}</td><td>${a.seq}</td><td>${escapeHtml(a.dept_code)}</td><td class="serial">${a.first_serial}</td><td class="serial">${a.last_serial}</td><td>${a.sheet_count}</td></tr>`).join('')}
+    $('actTable').innerHTML = activity.length ? `<table class="t"><thead><tr><th scope="col">Saved</th><th scope="col">Trust</th><th scope="col">By</th><th scope="col">Tool</th><th scope="col">#</th><th scope="col">Dept / cost centre</th><th scope="col">First serial</th><th scope="col">Last serial</th><th scope="col">Sheets</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
+      ${activity.map((a, i) => `<tr><td>${escapeHtml(formatDateTimeGB(a.created_at))}</td><td>${escapeHtml(trustName(a.trust_id))}</td><td>${escapeHtml(a.created_by_name)}</td><td>${TOOL_LABEL[a.tool]}</td><td>${a.seq}</td><td>${escapeHtml(a.dept_code)}</td><td class="serial">${a.first_serial}</td><td class="serial">${a.last_serial}</td><td>${a.sheet_count}</td>
+        <td>${i === 0 || activity[i - 1].session_id !== a.session_id ? `<button class="linkbtn" data-sid="${a.session_id}">Download session</button>` : ''}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">Nothing in the last 24 hours.</div>';
+    $('actTable').querySelectorAll('[data-sid]').forEach((b) => b.addEventListener('click', async () => {
+      setBusy(b, true, 'Preparing…');
+      try { await downloadSavedSession(b.dataset.sid); } catch (err) { showAlert('actAlert', err.message); }
+      finally { setBusy(b, false); }
+    }));
   } catch (err) { $('actTable').innerHTML = ''; showAlert('actAlert', err.message); }
 }
 $('actGo').addEventListener('click', loadActivity);
