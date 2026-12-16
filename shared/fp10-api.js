@@ -1,6 +1,6 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.2.1';
+const APP_VERSION = '4.3.0';
 
 const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
