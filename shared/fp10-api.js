@@ -1,6 +1,6 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.2.0';
+const APP_VERSION = '4.2.1';
 
 const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
@@ -250,3 +250,34 @@ async function fetchLogoDataUrl(url) {
 }
 
 function downloadPdf(pdf, filename) { pdf.save(filename.replace(/[^A-Za-z0-9 ._-]/g, '_')); }
+
+// Sign-in page statements: one at a time, changing every few seconds.
+// Pauses while the pointer or focus is on it; stays on the first one if the
+// person has asked their device for reduced motion.
+const TAGLINES = [
+  'From issue to return. Every FP10 accounted for.',
+  'Every FP10. One clear audit trail.',
+  'Track every form. Trust every record.',
+  'Complete visibility. Total accountability.',
+  'FP10 governance made simple.',
+];
+function startTaglines() {
+  const el = $('tagline');
+  if (!el) return;
+  const dots = [...document.querySelectorAll('.tagline-dots i')];
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let i = 0, paused = false;
+  const hero = el.closest('.split-hero') || el;
+  hero.addEventListener('mouseenter', () => { paused = true; });
+  hero.addEventListener('mouseleave', () => { paused = false; });
+  setInterval(() => {
+    if (paused || document.hidden) return;
+    el.classList.add('out');
+    setTimeout(() => {
+      i = (i + 1) % TAGLINES.length;
+      el.textContent = TAGLINES[i];
+      dots.forEach((d, n) => d.classList.toggle('on', n === i));
+      el.classList.remove('out');
+    }, 450);
+  }, 4200);
+}

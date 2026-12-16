@@ -227,3 +227,27 @@ body.auth { background: var(--bg); }
 .devbar label { display: flex; align-items: center; gap: 8px; }
 .devbar select { font: inherit; font-size: 14px; padding: 6px 10px; border: 1.5px solid var(--field); border-radius: 10px; background: #fff; color: var(--navy); }
 .devbar a { margin-left: auto; }
+
+/* Sign-in page: rotating statements and entrance animation */
+.tagline { min-height: 3.3em; transition: opacity .45s ease, transform .45s ease; }
+.tagline.out { opacity: 0; transform: translateY(12px); }
+.tagline-dots { display: flex; gap: 8px; }
+.tagline-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .3s, width .3s; }
+.tagline-dots i.on { width: 24px; border-radius: 4px; background: var(--teal-light); }
+.split-hero .glow { position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -160px; top: 30%; background: radial-gradient(circle, rgba(18,160,173,.28), rgba(18,160,173,0) 70%); animation: glow 9s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes glow { from { transform: translate(0, 0) scale(1); } to { transform: translate(-80px, -60px) scale(1.15); } }
+.split.anim .split-hero .auth-brand, .split.anim .split-hero .lead, .split.anim .split-hero .feat, .split.anim .split-form .box { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+.split.anim .split-hero .lead { animation-delay: .12s; }
+.split.anim .split-hero .feat:nth-child(1) { animation-delay: .3s; }
+.split.anim .split-hero .feat:nth-child(2) { animation-delay: .4s; }
+.split.anim .split-hero .feat:nth-child(3) { animation-delay: .5s; }
+.split.anim .split-form .box { animation-delay: .2s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.split-hero svg.shapes path { animation-name: float; }
+@keyframes float { 0% { transform: translate(0, 0); } 50% { transform: translate(-14px, -22px); } 100% { transform: translate(6px, -36px); } }
+.split-hero .feat { transition: background .2s, transform .2s; }
+.split-hero .feat:hover { background: rgba(255,255,255,.12); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .split.anim *, .split-hero .glow, .split-hero svg.shapes path { animation: none !important; }
+  .tagline { transition: none; }
+}
