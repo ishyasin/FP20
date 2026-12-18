@@ -28,23 +28,30 @@ function hncLogData(session) {
     })),
   };
 }
-function hncPadData(row) {
-  return { deptCode: row.dept_code, serials: (row.details && row.details.serials) || [] };
+// Link printed in a register's QR code (only when the trust has QR booking-out on).
+function bookingUrl(token) { return new URL('book.html', location.href).href.split('#')[0] + '#' + token; }
+function hncPadData(row, session) {
+  const qr = session && session.trust && session.trust.qrBooking && row.qr_token;
+  return { deptCode: row.dept_code, serials: (row.details && row.details.serials) || [], qrUrl: qr ? bookingUrl(row.qr_token) : null };
 }
-function buildHncAll(session, logo) {
-  const pdf = FP10PDF.newDoc();
-  FP10PDF.addHncSessionLog(pdf, hncLogData(session), logo, true);
-  session.rows.forEach((r) => FP10PDF.addHncRegister(pdf, hncPadData(r), logo, false));
-  return pdf;
+// FP10HNC files: the session log is one PDF for the whole session;
+// each pad's register (cover sheet + register pages) is its own PDF.
+function hncLogName(session) { return `FP10_Session_Log_${session.rows[0].dept_code}_${dateTag(session.createdAt)}.pdf`; }
+function hncPadName(row) { return `FP10_Register_${row.dept_code}_${row.first_serial}-${row.last_serial}.pdf`; }
+// Downloads the log, then every register, a moment apart so the browser keeps them all.
+async function downloadHncSet(session, logo) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  downloadPdf(buildHncLog(session, logo), hncLogName(session));
+  for (const r of session.rows) { await wait(400); downloadPdf(buildHncPad(r, logo, session), hncPadName(r)); }
 }
 function buildHncLog(session, logo) {
   const pdf = FP10PDF.newDoc();
   FP10PDF.addHncSessionLog(pdf, hncLogData(session), logo, true);
   return pdf;
 }
-function buildHncPad(row, logo) {
+function buildHncPad(row, logo, session) {
   const pdf = FP10PDF.newDoc();
-  FP10PDF.addHncRegister(pdf, hncPadData(row), logo, true);
+  FP10PDF.addHncRegister(pdf, hncPadData(row, session), logo, true);
   return pdf;
 }
 
@@ -94,13 +101,13 @@ function buildPackSheets(session, logo) {
   return pdf;
 }
 
-// Downloads everything for a saved session as one PDF.
+// Downloads everything for a saved session (FP10HNC: log + one PDF per register).
 async function downloadSavedSession(sessionId) {
   const session = await loadSession(sessionId);
   const logo = await trustLogo(session);
   const code = session.rows[0].dept_code;
   const tag = dateTag(session.createdAt);
-  if (session.tool === 'hnc') downloadPdf(buildHncAll(session, logo), `FP10HNC_Session_${code}_${tag}.pdf`);
+  if (session.tool === 'hnc') await downloadHncSet(session, logo);
   else if (session.tool === 'ss_stack') downloadPdf(buildStack(session, logo), `FP10SS_Stack_${code}_${session.rows[0].first_serial}-${session.rows[0].last_serial}.pdf`);
   else downloadPdf(buildPackAll(session, logo), `FP10SS_PackDown_${tag}.pdf`);
 }

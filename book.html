@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book out FP10s · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  .reg-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 22px; }
+  .reg-sum dt { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .reg-sum dd { margin: 2px 0 0; font-weight: 600; }
+  .sigbox { position: relative; border: 2px dashed var(--field); border-radius: 14px; background: #fff; touch-action: none; }
+  .sigbox canvas { display: block; width: 100%; height: 180px; border-radius: 12px; cursor: crosshair; }
+  .sigbox .hint { position: absolute; left: 16px; bottom: 12px; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .sigbox.inked { border-style: solid; border-color: var(--green); }
+  .sigbox.inked .hint { display: none; }
+  .sigrow { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  fieldset[disabled] { opacity: .45; }
+  .idcheck { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 14px; border: 2px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; }
+  .idcheck input { width: 26px; height: 26px; flex: none; margin: 0; accent-color: var(--green); }
+  .idcheck.on { border-color: var(--green); background: #f4fbf4; }
+  .sig-img { max-width: 100%; height: 110px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .booked { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+  @media (max-width: 600px) { main { padding: 18px 14px 40px; } .sigbox canvas { height: 160px; } }
+</style>
+</head>
+<body data-return>
+<header class="topbar" data-topbar="Book out FP10s"></header>
+<main id="main" style="max-width:820px">
+  <div class="page-head"><div class="title"><h1>Book out FP10s <span class="pill pill-navy" style="vertical-align:middle">FP10HNC</span></h1></div></div>
+  <div id="pageAlert"></div>
+
+  <section class="card" id="regCard" aria-labelledby="regH" hidden>
+    <h2 id="regH">This pad</h2>
+    <dl class="reg-sum" id="regSum"></dl>
+  </section>
+
+  <!-- Booking-out form -->
+  <form id="bookForm" class="stack" style="gap:22px" novalidate hidden>
+    <section class="card top-navy" aria-labelledby="h1">
+      <h2 id="h1">1. Handed out by (pharmacy)</h2>
+      <label class="field">Name<input id="handedName" autocomplete="name" maxlength="80"></label>
+      <div class="field" style="margin-top:12px"><span id="handedLbl">Signature</span>
+        <div class="sigbox" id="handedBox"><canvas id="handedPad" aria-labelledby="handedLbl" role="img"></canvas><span class="hint">Sign here with your finger</span></div>
+        <div class="sigrow"><span class="small muted">Sign inside the box.</span><button type="button" class="linkbtn" data-clear="handed">Clear</button></div>
+      </div>
+    </section>
+
+    <section class="card top-teal" aria-labelledby="h2">
+      <h2 id="h2">2. Check Trust ID</h2>
+      <label class="idcheck" id="idLabel"><input type="checkbox" id="idChecked"><span>Pharmacy: I have seen the Trust ID badge of the person accepting these FP10s.</span></label>
+      <p class="small muted" style="margin-top:8px">The person accepting can only sign once this is ticked.</p>
+    </section>
+
+    <section class="card top-green" aria-labelledby="h3">
+      <fieldset id="acceptSet" disabled>
+        <h2 id="h3">3. Accepted by</h2>
+        <label class="field">Name<input id="acceptedName" autocomplete="off" maxlength="80"></label>
+        <div class="field" style="margin-top:12px"><span id="acceptedLbl">Signature</span>
+          <div class="sigbox" id="acceptedBox"><canvas id="acceptedPad" aria-labelledby="acceptedLbl" role="img"></canvas><span class="hint">Sign here with your finger</span></div>
+          <div class="sigrow"><span class="small muted">Sign inside the box.</span><button type="button" class="linkbtn" data-clear="accepted">Clear</button></div>
+        </div>
+      </fieldset>
+    </section>
+
+    <div id="formAlert"></div>
+    <button class="btn btn-green" id="saveBtn" type="submit" style="align-self:stretch;min-height:54px;font-size:17px" disabled>Confirm booking out</button>
+  </form>
+
+  <!-- Already booked out -->
+  <section class="card top-green" id="doneCard" aria-labelledby="doneH" hidden>
+    <h2 id="doneH">✓ Booked out</h2>
+    <p class="muted" id="doneMeta"></p>
+    <div class="booked" style="margin-top:14px">
+      <div class="stack" style="gap:6px"><strong>Handed out by</strong><span id="dHanded"></span><img class="sig-img" id="dHandedSig" alt=""></div>
+      <div class="stack" style="gap:6px"><strong>Accepted by</strong><span id="dAccepted"></span><img class="sig-img" id="dAcceptedSig" alt=""></div>
+    </div>
+    <p class="small" style="margin-top:14px">✓ Trust ID badge seen by pharmacy before signing.</p>
+    <p class="small muted">This record is kept for 2 years.</p>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script>
+const TOKEN = (location.hash || '').slice(1).toLowerCase();
+let ME = null;
+
+// ── Touch signature pad ─────────────────────────────────────────────────────
+function SigPad(canvas, box) {
+  const ctx = canvas.getContext('2d');
+  let drawing = false, inked = false, last = null;
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const keep = inked ? canvas.toDataURL() : null;
+    canvas.width = Math.round(r.width * ratio); canvas.height = Math.round(r.height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f1b33';
+    if (keep) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height); img.src = keep; }
+  }
+  const pt = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (canvas.closest('fieldset[disabled]')) return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing = true; last = pt(e);
+    ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, Math.PI * 2); ctx.fillStyle = '#0f1b33'; ctx.fill();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = pt(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+    if (!inked) { inked = true; box.classList.add('inked'); onChange(); }
+  });
+  const end = () => { drawing = false; };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  window.addEventListener('resize', size);
+  size();
+  return {
+    get inked() { return inked; },
+    clear() { ctx.clearRect(0, 0, canvas.width, canvas.height); inked = false; box.classList.remove('inked'); onChange(); },
+    // Exported at screen size on white, to keep the stored image small.
+    png() {
+      const r = canvas.getBoundingClientRect();
+      const out = document.createElement('canvas');
+      out.width = Math.round(r.width); out.height = Math.round(r.height);
+      const o = out.getContext('2d');
+      o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+      o.drawImage(canvas, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    },
+  };
+}
+
+let handed, accepted;
+function onChange() {
+  const ok = $('handedName').value.trim().length >= 2 && handed && handed.inked && $('idChecked').checked
+    && $('acceptedName').value.trim().length >= 2 && accepted && accepted.inked;
+  $('saveBtn').disabled = !ok;
+}
+
+function showRegister(r) {
+  $('regSum').innerHTML = [
+    ['Trust', r.trustName], ['Department code', r.deptCode], ['Forms', `${r.count}`],
+    ['First serial', `<span class="serial">${escapeHtml(r.first)}</span>`], ['Last serial', `<span class="serial">${escapeHtml(r.last)}</span>`],
+    ['Generated by', `${r.generatedBy}, ${formatDateTimeGB(r.createdAt)}`],
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${k.includes('serial') ? v : escapeHtml(v)}</dd></div>`).join('');
+  $('regCard').hidden = false;
+}
+function showBooked(b) {
+  $('bookForm').hidden = true;
+  $('dHanded').textContent = b.handedName; $('dHandedSig').src = b.handedSig; $('dHandedSig').alt = `Signature of ${b.handedName}`;
+  $('dAccepted').textContent = b.acceptedName; $('dAcceptedSig').src = b.acceptedSig; $('dAcceptedSig').alt = `Signature of ${b.acceptedName}`;
+  $('doneMeta').textContent = `Recorded by ${b.recordedBy} on ${formatDateTimeGB(b.at)}.`;
+  $('doneCard').hidden = false;
+}
+
+requirePage(['user', 'developer']).then(async (me) => {
+  ME = me;
+  if (!/^[0-9a-f]{64}$/.test(TOKEN)) return showAlert('pageAlert', "This QR code isn't recognised. Scan the code on the FP10 register again.");
+  try {
+    const { register, booking } = await fp10('booking-get', { token: TOKEN });
+    showRegister(register);
+    if (booking) return showBooked(booking);
+    $('bookForm').hidden = false;
+    $('handedName').value = me.fullName || '';
+    handed = SigPad($('handedPad'), $('handedBox'));
+    accepted = SigPad($('acceptedPad'), $('acceptedBox'));
+    onChange();
+  } catch (err) {
+    showAlert('pageAlert', err.message);
+  }
+});
+
+['handedName', 'acceptedName'].forEach((id) => $(id).addEventListener('input', onChange));
+$('idChecked').addEventListener('change', () => {
+  const on = $('idChecked').checked;
+  $('idLabel').classList.toggle('on', on);
+  $('acceptSet').disabled = !on;
+  if (!on && accepted) accepted.clear();
+  if (on) $('acceptedName').focus();
+  onChange();
+});
+document.querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', () => (b.dataset.clear === 'handed' ? handed : accepted).clear()));
+
+$('bookForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('saveBtn').disabled) return;
+  setBusy($('saveBtn'), true, 'Saving…');
+  try {
+    const { booking } = await fp10('booking-save', {
+      token: TOKEN,
+      handedName: $('handedName').value.trim(), handedSig: handed.png(),
+      idChecked: $('idChecked').checked,
+      acceptedName: $('acceptedName').value.trim(), acceptedSig: accepted.png(),
+    });
+    showBooked(booking);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    showAlert('formAlert', err.message);
+  } finally {
+    setBusy($('saveBtn'), false);
+  }
+});
+</script>
+</body>
+</html>

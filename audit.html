@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit search · FP10 Manager 4 by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  .search { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .search .field { flex: 1 1 280px; }
+  .res { display: flex; flex-direction: column; gap: 14px; }
+  .rec { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; gap: 10px 18px; }
+  .rec h3 { font-size: 17px; margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .rec .meta { color: var(--muted); font-size: 14px; }
+  .rec .range { font-family: var(--mono, Consolas, monospace); font-size: 15px; }
+  .rec .bo { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .rec .sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 6px; }
+  .rec .sigs img { width: 100%; height: 100px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .pill-amber { color: #7a4a00; background: #fbeed9; }
+  .pill-green2 { color: #2b6a2e; background: #e2f3e3; }
+  @media (max-width: 600px) { .rec { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar" data-topbar="Audit search"></header>
+<main id="main">
+  <div class="page-head"><div class="title"><h1>Audit search</h1><p class="muted" id="scope">Search by any FP10 serial number or a department code.</p></div></div>
+
+  <section class="card" aria-labelledby="sh">
+    <h2 id="sh" class="sr-only">Search</h2>
+    <form id="form" class="search" novalidate>
+      <label class="field">Serial number or department code<input id="q" autocomplete="off" maxlength="20" placeholder="e.g. 41417960028 or ED01"></label>
+      <label class="field" id="trustWrap" hidden style="flex:0 1 260px">Trust<select id="trust"><option value="">All trusts</option></select></label>
+      <button class="btn btn-primary" id="btn" type="submit">Search</button>
+    </form>
+    <div id="alert"></div>
+  </section>
+
+  <section aria-live="polite">
+    <p class="muted" id="summary"></p>
+    <div class="res" id="results"></div>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared/fp10-api.js"></script>
+<script>
+let ME = null;
+const TOOL = { hnc: ['FP10HNC pad', 'pill-navy'], ss_stack: ['FP10SS stack', 'pill-teal'], ss_packdown: ['FP10SS pack', 'pill-green'] };
+
+requirePage(['audit', 'developer']).then(async (me) => {
+  ME = me;
+  if (me.role === 'developer') {
+    $('trustWrap').hidden = false;
+    $('scope').textContent = 'Search by any FP10 serial number or a department code, in one trust or all of them.';
+    try {
+      const { trusts } = await adminApi('list-trusts');
+      $('trust').innerHTML = '<option value="">All trusts</option>' + trusts.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    } catch { /* stays on All trusts */ }
+  } else {
+    $('scope').textContent = `Search ${me.trust.name} by any FP10 serial number or a department code. Records are kept for 2 years.`;
+  }
+  $('q').focus();
+});
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('q').value.trim().toUpperCase();
+  showAlert('alert', '');
+  if (!q) return showAlert('alert', 'Type a serial number or a department code.');
+  if (/^\d+$/.test(q) && q.length !== 11) return showAlert('alert', 'A serial number has exactly 11 digits.');
+  setBusy($('btn'), true, 'Searching…');
+  try {
+    const body = { query: q };
+    if (ME.role === 'developer' && $('trust').value) body.trustId = $('trust').value;
+    const { results, truncated } = await fp10('audit-search', body);
+    render(q, results, truncated);
+  } catch (err) {
+    showAlert('alert', err.message);
+  } finally {
+    setBusy($('btn'), false);
+  }
+});
+
+function render(q, results, truncated) {
+  const isSerial = /^\d{11}$/.test(q);
+  $('summary').textContent = results.length
+    ? `${results.length} record${results.length === 1 ? '' : 's'} ${isSerial ? 'containing serial' : 'for department code'} ${q}${truncated ? ' (newest 200 shown)' : ''}.`
+    : `Nothing found ${isSerial ? 'containing serial' : 'for department code'} ${q} in the last 2 years.`;
+  $('results').innerHTML = results.map((r) => {
+    const [label, pill] = TOOL[r.tool] || [r.tool, 'pill-navy'];
+    let bo = '';
+    if (r.booking) {
+      bo = `<div class="bo"><span><span class="pill pill-green2">Booked out</span> ${escapeHtml(formatDateTimeGB(r.booking.at))}</span>
+        <span>Handed out by <strong>${escapeHtml(r.booking.handedName)}</strong> · Accepted by <strong>${escapeHtml(r.booking.acceptedName)}</strong></span>
+        <span class="small muted">${r.booking.idChecked ? '✓ Trust ID badge seen by pharmacy' : ''} · Recorded by ${escapeHtml(r.booking.recordedBy)}</span>
+        <span><button type="button" class="linkbtn" data-sig="${r.id}">Show signatures</button></span><div class="sigs" id="sig-${r.id}" hidden></div></div>`;
+    } else if (r.tool === 'hnc') {
+      bo = `<div class="bo"><span><span class="pill pill-amber">Not booked out</span> <span class="small muted">No QR booking-out recorded for this pad.</span></span></div>`;
+    }
+    return `<article class="rec">
+      <div class="stack" style="gap:6px">
+        <h3><span class="pill ${pill}">${label}${r.tool === 'hnc' ? ' ' + r.seq : ''}</span> ${escapeHtml(r.deptCode)}${ME.role === 'developer' ? ` <span class="small muted">${escapeHtml(r.trustName)}</span>` : ''}</h3>
+        <span class="range">${escapeHtml(r.first)} → ${escapeHtml(r.last)}</span>
+        <span class="meta">${r.count} forms · Generated by ${escapeHtml(r.generatedBy)} · ${escapeHtml(formatDateTimeGB(r.createdAt))}</span>
+      </div>
+      ${bo}
+    </article>`;
+  }).join('');
+  $('results').querySelectorAll('[data-sig]').forEach((b) => b.addEventListener('click', () => showSigs(b)));
+}
+
+async function showSigs(btn) {
+  const box = $(`sig-${btn.dataset.sig}`);
+  if (!box.hidden) { box.hidden = true; btn.textContent = 'Show signatures'; return; }
+  btn.disabled = true;
+  try {
+    const { booking } = await fp10('audit-booking', { registerId: btn.dataset.sig });
+    box.innerHTML = `<figure style="margin:0"><img alt="Signature of ${escapeHtml(booking.handedName)}" src="${booking.handedSig}"><figcaption class="small muted">Handed out by ${escapeHtml(booking.handedName)}</figcaption></figure>
+      <figure style="margin:0"><img alt="Signature of ${escapeHtml(booking.acceptedName)}" src="${booking.acceptedSig}"><figcaption class="small muted">Accepted by ${escapeHtml(booking.acceptedName)}</figcaption></figure>`;
+    box.hidden = false; btn.textContent = 'Hide signatures';
+  } catch (err) {
+    showAlert('alert', err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

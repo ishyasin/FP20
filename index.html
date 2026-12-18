@@ -48,7 +48,7 @@ startTaglines();
   const { data } = await sb.auth.getSession();
   if (data?.session) {
     const me = await loadMe();
-    if (me && me.active) location.replace(me.role === 'developer' ? 'admin.html' : 'home.html');
+    if (me && me.active) location.replace(takeReturn() || landingPage(me));
   }
 })();
 
@@ -60,7 +60,7 @@ $('form').addEventListener('submit', async (e) => {
   setBusy($('btn'), true, 'Signing in…');
   try {
     const me = await signIn(userId, passcode);
-    location.replace(me.role === 'developer' ? 'admin.html' : 'home.html');
+    location.replace(takeReturn() || landingPage(me));
   } catch (err) {
     showAlert('alert', err.message);
     if (err.unverified) {

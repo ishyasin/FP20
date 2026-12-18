@@ -1,6 +1,6 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.7.0';
+const APP_VERSION = '4.9.2';
 
 const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
@@ -88,13 +88,13 @@ async function signIn(userId, passcode) {
   const me = await loadMe();
   if (!me) { await sb.auth.signOut(); throw new Error('This account is not set up. Contact your pharmacy.'); }
   if (!me.active) { await sb.auth.signOut(); throw new Error('This account is suspended. Contact your pharmacy.'); }
-  if (me.role === 'user' && !me.emailVerified) {
+  if (me.role !== 'developer' && !me.emailVerified) {
     await sb.auth.signOut();
     const err = new Error('Verify your email before signing in. Check your inbox for the link we sent when you signed up.');
     err.unverified = true;
     throw err;
   }
-  if (me.role === 'user' && (!me.trust || !me.trust.active)) { await sb.auth.signOut(); throw new Error('Your trust is not active at the moment. Contact your pharmacy.'); }
+  if (me.role !== 'developer' && (!me.trust || !me.trust.active)) { await sb.auth.signOut(); throw new Error('Your trust is not active at the moment. Contact your pharmacy.'); }
   return me;
 }
 
@@ -113,16 +113,34 @@ async function signOut() {
 
 // Guards a page: sends anyone not signed in, or with the wrong role, back to
 // the sign-in page. Resolves with the signed-in user's context.
+// Where each role lands after signing in.
+function landingPage(me) {
+  return me.role === 'developer' ? 'admin.html' : (me.role === 'audit' ? 'audit.html' : 'home.html');
+}
+// A page that is opened from a link (the QR booking-out page) is remembered,
+// so the person returns to it after signing in.
+function rememberReturn() {
+  if (document.body.hasAttribute('data-return')) {
+    try { sessionStorage.setItem('fp10_next', location.pathname.split('/').pop() + location.hash); } catch {}
+  }
+}
+function takeReturn() {
+  let next = null;
+  try { next = sessionStorage.getItem('fp10_next'); sessionStorage.removeItem('fp10_next'); } catch {}
+  return next && /^book\.html#[0-9a-f]{64}$/.test(next) ? next : null;
+}
+
 async function requirePage(roles) {
   const allowed = Array.isArray(roles) ? roles : [roles];
   const { data } = await sb.auth.getSession();
-  if (!data?.session) { location.replace('index.html'); return new Promise(() => {}); }
+  if (!data?.session) { rememberReturn(); location.replace('index.html'); return new Promise(() => {}); }
   const me = await loadMe();
-  if (!me || !me.active || !allowed.includes(me.role) || (me.role === 'user' && (!me.trust || !me.trust.active || !me.emailVerified))) {
+  if (!me || !me.active || (me.role !== 'developer' && (!me.trust || !me.trust.active || !me.emailVerified))) {
     await sb.auth.signOut();
     location.replace('index.html');
     return new Promise(() => {});
   }
+  if (!allowed.includes(me.role)) { location.replace(landingPage(me)); return new Promise(() => {}); }
   renderChrome(me);
   if (me.mustResetPassword) openPasscodeChange();
   if (me.role === 'developer' && document.body.hasAttribute('data-tools')) await mountDevBar(me);
@@ -168,11 +186,12 @@ function renderChrome(me) {
     const crumb = top.dataset.topbar;
     top.innerHTML = `<div class="inner">
       <div class="crumb">
-        <a class="brand" href="home.html">${MARK_SVG}<span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="brand-sub">by ED&amp;G™</span></span></a>
+        <a class="brand" href="${landingPage(me)}">${MARK_SVG}<span class="brand-text"><span class="brand-name">FP10 Manager 4</span><span class="brand-sub">by ED&amp;G™</span></span></a>
         ${crumb ? `<span class="sep" aria-hidden="true">/</span><span>${escapeHtml(crumb)}</span>` : ''}
       </div>
       <div class="topbar-right">
-        ${me.role === 'developer' ? '<a class="link-light" href="admin.html">Developer panel</a>' : ''}
+        ${me.role === 'developer' ? '<a class="link-light" href="audit.html">Audit search</a><a class="link-light" href="admin.html">Developer panel</a>' : ''}
+        ${me.role === 'audit' ? '<span class="pill pill-teal" style="font-size:11px">Audit User</span>' : ''}
         ${me.trust && me.role !== 'developer' ? `<span class="topbar-trust">${escapeHtml(me.trust.name)}</span>` : ''}
         <span class="topbar-user"><span class="avatar" aria-hidden="true">${escapeHtml(initials(me))}</span>${escapeHtml(me.fullName)}</span>
         <button type="button" class="link-light" id="signOutBtn">Sign out</button>

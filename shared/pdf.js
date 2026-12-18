@@ -25,6 +25,25 @@
     try { pdf.addImage(logo.dataUrl, logo.type || 'PNG', x, y, w, h); } catch (e) { /* unreadable image: leave blank */ }
   }
 
+  // Draws a QR code as vector squares (sharp at any print size), with a white
+  // quiet zone. Needs the qrcode-generator script on the page.
+  function drawQr(pdf, value, x, y, size) {
+    if (!value || typeof root.qrcode !== 'function') return;
+    const qr = root.qrcode(0, 'M');
+    qr.addData(value);
+    qr.make();
+    const n = qr.getModuleCount();
+    const quiet = 2, cell = size / (n + quiet * 2);
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(x, y, size, size, 'F');
+    pdf.setFillColor(0, 0, 0);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) pdf.rect(x + (c + quiet) * cell, y + (r + quiet) * cell, cell + 0.02, cell + 0.02, 'F');
+      }
+    }
+  }
+
   function startPage(pdf, isFirst) { if (!isFirst) pdf.addPage(); }
 
   function text(pdf, str, x, y, { size = 10, color = BLACK, bold = false, italic = false, align = 'left', angle } = {}) {
@@ -37,7 +56,8 @@
   }
 
   // ── FP10HNC: cover sheet + register pages for one pad ─────────────────────
-  // reg: { deptCode, serials: [11-digit strings] }
+  // reg: { deptCode, serials: [11-digit strings], qrUrl? } — qrUrl is printed
+  // as a QR code when the trust has QR booking-out switched on.
   function addHncRegister(pdf, reg, logo, isFirst) {
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
@@ -47,6 +67,10 @@
     // Cover sheet
     startPage(pdf, isFirst);
     drawLogo(pdf, logo, 15, 15, 72, 20);
+    if (reg.qrUrl) {
+      drawQr(pdf, reg.qrUrl, pageWidth - 15 - 34, 10, 34);
+      text(pdf, 'Scan to book out', pageWidth - 15 - 17, 48, { size: 8, color: GREY, align: 'center' });
+    }
     text(pdf, 'FP10 Register (Controlled Stationery)', pageWidth / 2, 50, { size: 20, color: RED, bold: true, align: 'center' });
     text(pdf, 'Date of issue: ___________________________', pageWidth / 2, 65, { size: 12, align: 'center' });
     pdf.autoTable({
@@ -78,6 +102,7 @@
     for (let page = 0; page < totalPages; page++) {
       pdf.addPage();
       drawLogo(pdf, logo, 10, 10, 60, 16);
+      if (reg.qrUrl) drawQr(pdf, reg.qrUrl, pageWidth - 8 - 22, 6, 22);
       text(pdf, 'The completed register must be returned to pharmacy before issuing further FP10s', pageWidth / 2, 30, { size: 9, color: RED, bold: true, align: 'center' });
       text(pdf, `Speciality/Trust code: ${reg.deptCode}`, 10, 37, { size: 9, bold: true });
       const slice = serials.slice(page * rowsPerPage, Math.min((page + 1) * rowsPerPage, total));

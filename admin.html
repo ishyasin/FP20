@@ -24,7 +24,7 @@
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><h1>Developer</h1><a class="btn btn-secondary btn-sm" href="home.html">Open the FP10 tools</a></div>
     <div class="tabs" role="tablist" style="background:var(--navy);padding:5px;border-radius:999px">
       <button role="tab" aria-selected="true" id="tabTrusts">Trusts &amp; users</button>
-      <button role="tab" aria-selected="false" id="tabActivity">Activity (last 24 h)</button>
+      <button role="tab" aria-selected="false" id="tabActivity">Activity</button>
     </div>
   </div>
   <div id="pageAlert"></div>
@@ -48,7 +48,7 @@
   <!-- Activity -->
   <section id="paneActivity" class="card hidden" aria-labelledby="actH">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px">
-      <h2 id="actH">Activity</h2><span class="small muted">Sessions are deleted 24 hours after saving, so only the last 24 hours show here.</span>
+      <h2 id="actH">Activity</h2><span class="small muted">Registers are kept for 2 years; newest first. PDFs can be downloaded again for 24 hours after saving.</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
       <label class="field">Trust<select id="actTrust"><option value="">All trusts</option></select></label>
@@ -90,6 +90,7 @@
         <label class="field">Last name<input id="euLast" maxlength="60"></label>
       </div>
       <label class="field">Email<input id="euEmail" type="email" maxlength="254"></label>
+      <label class="field">Role<select id="euRole"><option value="user">User: makes FP10 registers and books them out</option><option value="audit">Audit User: search only, can't make FP10s</option></select></label>
       <div style="display:flex;gap:10px;justify-content:flex-end">
         <button type="button" class="btn btn-secondary" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary" id="euBtn">Save</button>
@@ -130,6 +131,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="shared/fp10-api.js"></script>
 <script src="shared/pdf.js"></script>
@@ -186,7 +188,7 @@ function renderTrustList() {
   const list = A.trusts.filter((t) => !q || t.name.toLowerCase().includes(q));
   $('trustList').innerHTML = list.length ? list.map((t) => `
     <button class="trust-item" data-id="${t.id}" aria-current="${A.selected && A.selected.id === t.id}">
-      <span class="stack" style="gap:2px"><strong>${escapeHtml(t.name)}</strong><span class="small muted">${t.user_count} of ${t.max_users} users</span></span>
+      <span class="stack" style="gap:2px"><strong>${escapeHtml(t.name)}</strong><span class="small muted">${t.user_count} of ${t.max_users} users${t.qr_booking ? " · QR on" : ""}</span></span>
       <span class="pill ${t.active ? 'pill-green' : 'pill-amber'}">${t.active ? 'Active' : 'Suspended'}</span>
     </button>`).join('') : '<div class="empty">No trusts yet.</div>';
   $('trustList').querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => selectTrust(b.dataset.id)));
@@ -241,6 +243,14 @@ function renderTrustDetail() {
             </div>
             <span class="small muted">Suspended: nobody can sign up or use the tools.</span>
           </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+            <span>QR booking-out</span>
+            <div class="seg" role="radiogroup" aria-label="QR booking-out" style="min-width:240px">
+              <button type="button" role="radio" aria-checked="${!!t.qr_booking}" data-qr="1">On</button>
+              <button type="button" role="radio" aria-checked="${!t.qr_booking}" data-qr="0">Off</button>
+            </div>
+            <span class="small muted">On: FP10HNC registers print a QR code that opens the booking-out page with signatures.</span>
+          </div>
           <button class="btn btn-teal" type="submit" id="tSave" style="align-self:flex-start">Save trust</button>
         </form>
       </div>
@@ -257,6 +267,11 @@ function renderTrustDetail() {
     </section>`;
 
   let statusActive = t.active;
+  let qrOn = !!t.qr_booking;
+  $('detail').querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click', () => {
+    qrOn = b.dataset.qr === '1';
+    $('detail').querySelectorAll('[data-qr]').forEach((x) => x.setAttribute('aria-checked', String((x.dataset.qr === '1') === qrOn)));
+  }));
   $('detail').querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => {
     statusActive = b.dataset.status === '1';
     $('detail').querySelectorAll('[data-status]').forEach((x) => x.setAttribute('aria-checked', String((x.dataset.status === '1') === statusActive)));
@@ -276,7 +291,7 @@ function renderTrustDetail() {
     setBusy($('tSave'), true, 'Saving…');
     try {
       const { trust } = await adminApi('update-trust', {
-        trustId: t.id, name: $('tName').value, signupCode: $('tCode').value, maxUsers: Number($('tMax').value), active: statusActive,
+        trustId: t.id, name: $('tName').value, signupCode: $('tCode').value, maxUsers: Number($('tMax').value), active: statusActive, qrBooking: qrOn,
       });
       patchTrust(trust); renderTrustDetail(); renderUsers(); showAlert('tAlert', 'Saved.', 'success');
     } catch (err) { showAlert('tAlert', err.message); setBusy($('tSave'), false); }
@@ -348,7 +363,7 @@ function renderUsers() {
       const active = u.status !== 'suspended';
       const pill = { active: ['pill-green', 'Active'], unverified: ['pill-teal', 'Email not verified'], suspended: ['pill-amber', 'Suspended'] }[u.status];
       rows.push(`<tr><th scope="row">${escapeHtml(u.user_id)}</th>
-        <td><span class="stack" style="gap:2px"><span>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</span><span class="small muted">${escapeHtml(u.email || '—')}</span></span></td>
+        <td><span class="stack" style="gap:2px"><span>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}${u.role === 'audit' ? ' <span class="pill pill-navy" style="font-size:11px">Audit User</span>' : ''}</span><span class="small muted">${escapeHtml(u.email || '—')}</span></span></td>
         <td><span class="pill ${pill[0]}">${pill[1]}</span>${u.must_reset_password ? '<br><span class="small muted">Passcode reset</span>' : ''}</td>
         <td class="small muted">${escapeHtml(lastSeen(u.last_sign_in_at))}</td>
         <td><div class="actions">
@@ -378,7 +393,7 @@ function userAction(act, id) {
   const who = u ? `${u.first_name} ${u.last_name} (${u.user_id})` : '';
   const run = async (action, body) => { await adminApi(action, body); await loadUsers(); };
   if (act === 'edit') {
-    A.editing = u; $('euFirst').value = u.first_name; $('euLast').value = u.last_name; $('euEmail').value = u.email || '';
+    A.editing = u; $('euFirst').value = u.first_name; $('euLast').value = u.last_name; $('euEmail').value = u.email || ''; $('euRole').value = u.role === 'audit' ? 'audit' : 'user';
     showAlert('euAlert', ''); openModal('userModal');
   } else if (act === 'reset') {
     A.editing = u; $('rpWho').textContent = who; $('rpCode').value = ''; showAlert('rpAlert', ''); openModal('pcModal');
@@ -402,7 +417,7 @@ $('euForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   setBusy($('euBtn'), true, 'Saving…');
   try {
-    await adminApi('update-user', { id: A.editing.id, firstName: $('euFirst').value, lastName: $('euLast').value, email: $('euEmail').value });
+    await adminApi('update-user', { id: A.editing.id, firstName: $('euFirst').value, lastName: $('euLast').value, email: $('euEmail').value, role: $('euRole').value });
     closeModal('userModal'); await loadUsers();
   } catch (err) { showAlert('euAlert', err.message); }
   finally { setBusy($('euBtn'), false); }
@@ -439,7 +454,7 @@ async function loadActivity() {
     $('actTable').innerHTML = activity.length ? `<table class="t"><thead><tr><th scope="col">Saved</th><th scope="col">Trust</th><th scope="col">By</th><th scope="col">Tool</th><th scope="col">#</th><th scope="col">Dept / cost centre</th><th scope="col">First serial</th><th scope="col">Last serial</th><th scope="col">Sheets</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
       ${activity.map((a, i) => `<tr><td>${escapeHtml(formatDateTimeGB(a.created_at))}</td><td>${escapeHtml(trustName(a.trust_id))}</td><td>${escapeHtml(a.created_by_name)}</td><td>${TOOL_LABEL[a.tool]}</td><td>${a.seq}</td><td>${escapeHtml(a.dept_code)}</td><td class="serial">${a.first_serial}</td><td class="serial">${a.last_serial}</td><td>${a.sheet_count}</td>
         <td>${i === 0 || activity[i - 1].session_id !== a.session_id ? `<button class="linkbtn" data-sid="${a.session_id}">Download session</button>` : ''}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="empty">Nothing in the last 24 hours.</div>';
+      </tbody></table>` : '<div class="empty">Nothing found.</div>';
     $('actTable').querySelectorAll('[data-sid]').forEach((b) => b.addEventListener('click', async () => {
       setBusy(b, true, 'Preparing…');
       try { await downloadSavedSession(b.dataset.sid); } catch (err) { showAlert('actAlert', err.message); }

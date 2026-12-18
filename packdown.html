@@ -32,6 +32,7 @@
         <label class="field">Last serial (bottom sheet)<input class="serial" id="s4"></label>
         <label class="field">Sheets in the box<input type="number" id="boxSize" value="2000" min="2" max="5000"></label>
       </div>
+      <div id="boxOk" class="small" role="status" style="color:var(--green-text,#2b6a2e);font-weight:600"></div>
       <div id="boxAlert"></div>
       <button class="btn btn-primary" type="submit" id="boxBtn" style="align-self:flex-start">Confirm the box</button>
     </form>
@@ -112,7 +113,49 @@
 let ME = null;
 const B = { box: null, packSize: null, packs: [], same: true, codes: [], saved: null };
 const serials = [$('s1'), $('s2'), $('s3'), $('s4')];
-wireSerialInputs(serials, () => showAlert('boxAlert', ''));
+// Live check: the top three turn green once their sequence is recognised, and the
+// last serial and box size turn green once the box count is confirmed.
+let boxTimer = null, boxSeq = 0;
+function clearBoxMarks() {
+  [...serials, $('boxSize')].forEach((i) => i.classList.remove('ok', 'bad'));
+  $('boxOk').textContent = ''; showAlert('boxAlert', '');
+}
+function queueBoxCheck() {
+  clearBoxMarks(); clearTimeout(boxTimer); boxSeq++;
+  if (serials.slice(0, 3).every((i) => isSerial(i.value))) boxTimer = setTimeout(runBoxCheck, 250);
+}
+async function runBoxCheck() {
+  const mine = ++boxSeq;
+  const [first, second, third, last] = serials.map((i) => i.value.trim());
+  try {
+    const { valid } = await fp10('validate-pattern', { first, second, third });
+    if (mine !== boxSeq) return;
+    const top = serials.slice(0, 3);
+    if (!valid) {
+      top.forEach((i) => i.classList.add('bad'));
+      return showAlert('boxAlert', "These three serial numbers don't follow a recognised FP10 sequence. Check they're typed in order from the top of the box.");
+    }
+    top.forEach((i) => i.classList.add('ok'));
+    $('boxOk').textContent = '✓ Sequence confirmed';
+    if (!isSerial(last)) return;
+    const boxSize = Number($('boxSize').value);
+    const { total } = await fp10('count-stack', { first, second, third, last });
+    if (mine !== boxSeq) return;
+    if (total === boxSize) {
+      serials[3].classList.add('ok'); $('boxSize').classList.add('ok');
+      $('boxOk').textContent = `✓ Sequence confirmed: ${boxSize} sheets`;
+    } else {
+      serials[3].classList.add('bad');
+      showAlert('boxAlert', `These serial numbers give a box of ${total} sheets, not ${boxSize}. Check the last serial number or the box size.`);
+    }
+  } catch (err) {
+    if (mine !== boxSeq) return;
+    serials[3].classList.add('bad');
+    showAlert('boxAlert', err.message);
+  }
+}
+wireSerialInputs(serials, queueBoxCheck);
+$('boxSize').addEventListener('input', queueBoxCheck);
 requirePage(['user', 'developer']).then((me) => { ME = me; });
 
 function setStep(n) {

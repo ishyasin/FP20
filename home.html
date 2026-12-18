@@ -15,11 +15,6 @@
       <span class="eyebrow" id="trustName"></span>
       <h1 id="greet">Welcome</h1>
       <p>What are you booking out?</p>
-      <div class="hero-stats" id="stats" aria-label="Your last 24 hours">
-        <div><b id="stSessions">–</b><span>sessions, last 24h</span></div>
-        <div><b id="stRegisters">–</b><span>registers</span></div>
-        <div><b id="stForms">–</b><span>forms</span></div>
-      </div>
     </div>
     <div class="logo-box" id="logoBox"><img id="trustLogo" alt=""></div>
   </div>
@@ -68,6 +63,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="shared/fp10-api.js"></script>
 <script src="shared/pdf.js"></script>
@@ -90,10 +86,6 @@ requirePage(['user', 'developer']).then(async (me) => {
   document.addEventListener('devtrust', (e) => showLogo(e.detail));
   try {
     const { sessions } = await fp10('list-my-sessions');
-    const pad = (n) => String(n).padStart(2, '0');
-    $('stSessions').textContent = pad(sessions.length);
-    $('stRegisters').textContent = pad(sessions.reduce((a, s) => a + (Number(s.registers) || 0), 0));
-    $('stForms').textContent = pad(sessions.reduce((a, s) => a + (Number(s.forms) || 0), 0));
     if (!sessions.length) { $('recent').innerHTML = '<div class="empty">Nothing saved in the last 24 hours.</div>'; return; }
     $('recent').innerHTML = `<table class="t"><thead><tr>
       <th scope="col">Saved</th>${ME.role === 'developer' ? '<th scope="col">Trust</th>' : ''}<th scope="col">Tool</th><th scope="col">Dept / cost centre</th><th scope="col">Registers</th><th scope="col">Forms</th><th scope="col">Available until</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead><tbody>
@@ -108,7 +100,6 @@ requirePage(['user', 'developer']).then(async (me) => {
     }));
   } catch (err) {
     $('recent').innerHTML = '';
-    $('stats').hidden = true;
     showAlert('recentAlert', err.message);
   }
 });

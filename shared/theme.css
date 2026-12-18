@@ -41,6 +41,7 @@ p { margin: 0; }
 .small { font-size: 13px; }
 .mono, .serial { font-family: var(--mono); letter-spacing: .03em; }
 .hidden { display: none !important; }
+[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--teal-light); }
 
@@ -290,9 +291,6 @@ body.h3d { background: #0f1b33; color: #fff; }
 .hero-stream::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,18,38,.85) 0%, rgba(8,18,38,.55) 45%, rgba(8,18,38,.2) 100%); pointer-events: none; }
 .hero-stream .inner { z-index: 1; padding-bottom: 120px; }
 .hero-stream h1 { text-shadow: 0 2px 30px rgba(18,160,173,.35); }
-.hero-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 18px; }
-.hero-stats b { display: block; font-family: var(--mono); font-size: 28px; font-weight: 600; }
-.hero-stats span { font-size: 12px; color: var(--on-navy); }
 .tiles-stream .tile { border-top: 5px solid var(--c, var(--navy)); padding: 0; }
 .tiles-stream .tile .go { color: var(--c-text, var(--navy)); }
 .tile .hint { font-family: var(--mono); font-size: 12px; color: var(--faint); background: var(--bg); border-radius: 8px; padding: 6px 10px; align-self: stretch; }
