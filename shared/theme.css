@@ -283,3 +283,23 @@ body.h3d { background: #0f1b33; color: #fff; }
 .h3d-left > :nth-child(3) { animation-delay: .3s; }
 @media (max-width: 900px) { .h3d-card { margin: 0 auto; } .h3d-lead { margin: 12px 0; } }
 @media (prefers-reduced-motion: reduce) { .h3d-card, .h3d-left > *, .h3d-card .btn-primary::after { animation: none !important; } .h3d-lead h1 { transition: none; } }
+
+/* Home: serial stream hero */
+.hero-stream { background: #0f1b33; }
+.hero-stream #scene { position: absolute; }
+.hero-stream::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,18,38,.85) 0%, rgba(8,18,38,.55) 45%, rgba(8,18,38,.2) 100%); pointer-events: none; }
+.hero-stream .inner { z-index: 1; padding-bottom: 120px; }
+.hero-stream h1 { text-shadow: 0 2px 30px rgba(18,160,173,.35); }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 18px; }
+.hero-stats b { display: block; font-family: var(--mono); font-size: 28px; font-weight: 600; }
+.hero-stats span { font-size: 12px; color: var(--on-navy); }
+.tiles-stream .tile { border-top: 5px solid var(--c, var(--navy)); padding: 0; }
+.tiles-stream .tile .go { color: var(--c-text, var(--navy)); }
+.tile .hint { font-family: var(--mono); font-size: 12px; color: var(--faint); background: var(--bg); border-radius: 8px; padding: 6px 10px; align-self: stretch; }
+
+/* ED&G letter mark (replaces the triangle mark) */
+.edg-mark { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; letter-spacing: .02em; line-height: 1; color: #fff; white-space: nowrap; }
+.edg-mark i { font-style: normal; color: var(--teal-light); margin: 0 1px; }
+.edg-mark sup { font-size: .5em; font-weight: 600; margin-left: 1px; align-self: flex-start; }
+.edg-mark { font-size: 24px; }
+.edg-mark.edg-lg { font-size: 24px; }

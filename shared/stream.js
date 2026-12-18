@@ -1,5 +1,5 @@
 // FP10 Manager 4 by ED&G™ — "Serial stream" backdrop for the sign-in and
-// sign-up pages: columns of FP10 serial numbers drift down, and now and then
+// sign-up pages (full screen) and the home hero (sized to its box): columns of FP10 serial numbers drift down, and now and then
 // one lights up green as verified.
 (function () {
   const cv = document.getElementById('scene');
@@ -12,7 +12,7 @@
 
   function build() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
+    W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cols = [];

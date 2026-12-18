@@ -1,6 +1,6 @@
 // FP10 Manager 4 by ED&G™ — shared client code
 
-const APP_VERSION = '4.6.0';
+const APP_VERSION = '4.7.0';
 
 const SUPABASE_URL = 'https://jzutnyjmtdnatczuvsos.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_UP46j-CFhMJtRLj0YRzzxw_7v9rYQtC';
@@ -156,7 +156,7 @@ async function mountDevBar(me) {
 }
 
 // ── Page chrome ─────────────────────────────────────────────────────────────
-const MARK_SVG = '<svg width="32" height="28" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 24 L11 6 L20 24 Z" fill="#12a0ad"></path><path d="M12 24 L20 9 L28 24 Z" fill="#4caf50" opacity=".9"></path></svg>';
+const MARK_SVG = '<span class="edg-mark" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span>';
 
 function initials(me) {
   return `${(me.firstName || '?')[0] || ''}${(me.lastName || '')[0] || ''}`.toUpperCase();
