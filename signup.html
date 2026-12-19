@@ -3,102 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Create account · FP10 Manager 4 by ED&amp;G™</title>
+<title>Ward manager sign-up · Signatory Manager by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
+<style>
+  main { max-width: 760px; }
+  .wardbox { background: var(--navy); color: #fff; border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; }
+  .wardbox span { color: var(--on-navy); font-size: 14px; }
+  .field input.locked { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+</style>
 </head>
-<body class="auth h3d">
-<canvas id="scene" aria-hidden="true"></canvas>
-<div class="h3d-wrap">
-  <section class="h3d-left" aria-label="About FP10 Manager">
-    <div class="h3d-brand">
-      <span class="edg-mark edg-lg" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span>
-      <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
+<body>
+<header class="topbar"><div class="inner">
+  <a class="brand" href="index.html"><span class="edg-mark" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span><span class="brand-text"><span class="brand-name">Signatory Manager</span><span class="brand-sub">by ED&amp;G™</span></span></a>
+  <a class="link-light" href="index.html">Back to sign in</a>
+</div></header>
+<main>
+  <div class="stack" style="gap:6px">
+    <h1>Ward manager sign-up</h1>
+    <p class="muted">Set up your account, then add your own details and signature. Pharmacy governance checks your name and Professional Registration Number before your account is switched on.</p>
+  </div>
+  <div id="alert"></div>
+
+  <section class="card" aria-labelledby="s1">
+    <h2 id="s1">1. Your ward</h2>
+    <div id="inviteInfo" hidden></div>
+    <div class="grid-2" style="align-items:end">
+      <label class="field">Ward code<input id="code" class="serial" autocomplete="off" maxlength="24" placeholder="e.g. AB12-CD34" required><span class="hint-text">Pharmacy governance gives you this code.</span></label>
+      <button class="btn btn-secondary" type="button" id="checkBtn">Check code</button>
     </div>
-    <div class="h3d-lead">
-      <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
-      <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-    </div>
-    <div class="h3d-feats">
-      <div class="h3d-feat"><span>FP10HNC</span><b>Pads and registers</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Stack Counter</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Pack Down</b></div>
-    </div>
+    <div id="wardOut"></div>
   </section>
-  <section class="h3d-card" aria-labelledby="h" id="card">
-      <div class="stack" style="gap:8px">
-        <h2 id="h" style="font-size:32px">Create your account</h2><div class="rule3"><i></i><i></i><i></i></div>
-        <p class="muted">Your pharmacy will give you a sign-up code. It links your account to your trust.</p>
-      </div>
-    <div id="alert"></div>
-    <form id="form" class="stack" novalidate>
-      <label class="field">Trust sign-up code<input id="code" class="serial" autocomplete="off" autocapitalize="characters" required></label>
-      <div id="trustOk" role="status"></div>
+
+  <form id="form" class="stack" style="gap:26px" novalidate hidden>
+    <section class="card" aria-labelledby="s2">
+      <h2 id="s2">2. Your account</h2>
       <div class="grid-2">
         <label class="field">First name<input id="firstName" autocomplete="given-name" maxlength="60" required></label>
         <label class="field">Last name<input id="lastName" autocomplete="family-name" maxlength="60" required></label>
       </div>
-      <label class="field">Work email<input id="email" type="email" autocomplete="email" maxlength="254" placeholder="name@nhs.net" required></label>
-      <label class="field">User ID<input id="userId" autocomplete="username" maxlength="32" placeholder="3–32 letters, numbers, . - _" required></label>
+      <label class="field">Work email<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <p class="small muted" id="lockNote" hidden>Your name and email were set by pharmacy governance in your invite. Ask them if anything needs changing.</p>
       <div class="grid-2">
-        <label class="field">Passcode<input id="pc1" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required></label>
-        <label class="field">Confirm passcode<input id="pc2" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+        <label class="field">User ID<input id="userId" autocomplete="username" maxlength="32" required><span class="hint-text">3–32 letters, numbers, dot, dash or underscore. You sign in with this.</span></label>
+        <label class="field">Passcode<input id="passcode" type="password" autocomplete="new-password" minlength="8" maxlength="72" required><span class="hint-text">At least 8 characters.</span></label>
       </div>
-      <p class="small muted">Your name is printed on the logs you generate, so use your full name. Your email is only used to identify your account; nothing is sent to it.</p>
-      <button class="btn btn-primary" type="submit" id="btn">Create account</button>
-    </form>
-      <p class="small" style="text-align:center">Already have an account? <a href="index.html">Sign in</a></p>
-      <p class="small faint" style="text-align:center"><a href="user-notice.html">User notice</a> · <a href="mailto:support@edandg.com">support@edandg.com</a></p>
-      </section>
-</div>
+    </section>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="shared/fp10-api.js"></script>
-<script src="shared/stream.js"></script>
+    <section class="card" aria-labelledby="s3">
+      <h2 id="s3">3. Your signatory details</h2>
+      <p class="muted small">You are added to your ward's CD signatory list with these details.</p>
+      <div class="grid-2">
+        <label class="field">Professional Registration Number<input id="pin" class="serial" autocomplete="off" maxlength="12" required></label>
+        <label class="field">Job title<input id="jobTitle" maxlength="80" required></label>
+      </div>
+      <div id="sigCap"></div>
+      <label class="check box"><input type="checkbox" id="confirm"><span>I confirm these details are mine and this is the signature I use to order controlled drugs.</span></label>
+    </section>
+
+    <div id="formAlert"></div>
+    <button class="btn btn-green" type="submit" id="btn" style="min-height:54px;font-size:17px">Create my account</button>
+  </form>
+
+  <section class="card" id="done" hidden aria-labelledby="doneH">
+    <h2 id="doneH">Account created</h2>
+    <p id="doneMsg"></p>
+    <div class="alert alert-warn" id="destroyNote" hidden role="note"><b>Now destroy the paper with your signature on it.</b> Tear it up and put it in confidential waste.</div>
+    <a class="btn btn-primary" href="index.html">Go to sign in</a>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
 <script>
-startTaglines();
-let checkedCode = '';
+{
+  renderFooter();
+  const TOKEN = location.hash.slice(1);
+  if (TOKEN) history.replaceState(null, '', location.pathname);
+  let invite = null, wardOk = false;
+  let cap = null;
 
-async function checkCode() {
-  const code = $('code').value.trim().toUpperCase();
-  if (!code || code === checkedCode) return;
-  checkedCode = code;
-  $('trustOk').innerHTML = '';
-  try {
-    const { trustName } = await signupApi('check-code', { code });
-    $('trustOk').innerHTML = `<div class="alert alert-success">✓ You'll be joining <strong>${escapeHtml(trustName)}</strong></div>`;
-    showAlert('alert', '');
-  } catch (err) {
-    showAlert('alert', err.message);
+  (async () => {
+    if (!TOKEN) return;
+    try {
+      invite = await publicApi('check-manager-invite', { token: TOKEN });
+      $('inviteInfo').hidden = false;
+      $('inviteInfo').innerHTML = `<div class="wardbox"><b>${esc(invite.wardName)}</b><span>${esc(invite.siteName)} · ${esc(invite.trustName)}</span><span>Invite for ${esc([invite.firstName, invite.lastName].filter(Boolean).join(' ') || invite.email)} · ${esc(invite.email)}</span></div>`;
+      // Set by pharmacy governance in the invite; they can't be changed here.
+      for (const [id, v] of [['firstName', invite.firstName], ['lastName', invite.lastName], ['email', invite.email]]) {
+        if (!v) continue;
+        $(id).value = v; $(id).readOnly = true; $(id).classList.add('locked');
+      }
+      $('lockNote').hidden = false;
+    } catch (err) { showAlert('alert', err.message); }
+  })();
+
+  async function checkCode() {
+    const code = $('code').value.trim();
+    if (!code) return showAlert('wardOut', 'Enter your ward code.');
+    setBusy($('checkBtn'), true, 'Checking…');
+    try {
+      const w = await publicApi('check-ward-code', { code });
+      if (invite && w.wardName !== invite.wardName) throw new Error("That ward code doesn't match the ward in your invite.");
+      wardOk = true;
+      $('wardOut').innerHTML = `<div class="alert alert-success" role="status">${esc(w.wardName)}, ${esc(w.siteName)} · ${esc(w.trustName)}</div>`;
+      $('form').hidden = false;
+      // Mounted once the form is showing, with the ways of signing switched on for this trust.
+      if (!cap) cap = mountSignature($('sigCap'), (invite && invite.methods) || w.methods || { touch: true, scan: false });
+      useJobTitleList('jobTitle', (invite && invite.jobTitles) || w.jobTitles);
+      $('firstName').focus();
+    } catch (err) { wardOk = false; showAlert('wardOut', err.message); }
+    setBusy($('checkBtn'), false);
   }
+  $('checkBtn').addEventListener('click', checkCode);
+  $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } });
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!wardOk) return showAlert('formAlert', 'Check your ward code first.');
+    if (!cap || !cap.ready) return showAlert('formAlert', cap ? cap.missing() : 'Check your ward code first.');
+    if (!$('confirm').checked) return showAlert('formAlert', 'Tick the box to confirm your details and signature.');
+    setBusy($('btn'), true, 'Creating…');
+    try {
+      const sig = cap.png();
+      let features = null;
+      try { features = await sigFeatures(sig); } catch { /* matching data is optional */ }
+      const out = await publicApi('manager-signup', {
+        token: TOKEN || undefined, code: $('code').value.trim(),
+        firstName: $('firstName').value, lastName: $('lastName').value, email: $('email').value,
+        userId: $('userId').value, passcode: $('passcode').value,
+        pin: $('pin').value, jobTitle: $('jobTitle').value, signature: sig, method: cap.method, features, confirm: true,
+      });
+      $('form').hidden = true; $('alert').innerHTML = '';
+      document.querySelector('section.card').hidden = true;
+      $('done').hidden = false;
+      if (cap.method === 'scan') $('destroyNote').hidden = false;
+      $('doneMsg').textContent = out.needsVerify
+        ? `We have emailed a link to ${out.email}. Verify your email, then pharmacy governance will check your name and Professional Registration Number. You can sign in with User ID ${out.userId} once they have.`
+        : `Pharmacy governance will now check your name and Professional Registration Number. You can sign in with User ID ${out.userId} once they have.`;
+      $('done').focus();
+    } catch (err) {
+      showAlert('formAlert', err.message);
+      setBusy($('btn'), false);
+    }
+  });
 }
-$('code').addEventListener('blur', checkCode);
-$('code').addEventListener('input', () => { $('code').value = $('code').value.toUpperCase(); checkedCode = ''; $('trustOk').innerHTML = ''; });
-
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const v = (id) => $(id).value.trim();
-  if (!v('code') || !v('firstName') || !v('lastName') || !v('email') || !v('userId') || !$('pc1').value) {
-    return showAlert('alert', 'Fill in every field.');
-  }
-  if (!/^[a-z0-9._-]{3,32}$/i.test(v('userId'))) return showAlert('alert', 'User ID must be 3–32 characters: letters, numbers, dot, dash or underscore.');
-  if ($('pc1').value.length < 8) return showAlert('alert', 'Passcode must be at least 8 characters.');
-  if ($('pc1').value !== $('pc2').value) return showAlert('alert', "The passcodes don't match.");
-  setBusy($('btn'), true, 'Creating account…');
-  try {
-    const out = await signupApi('sign-up', {
-      code: v('code'), firstName: v('firstName'), lastName: v('lastName'),
-      email: v('email'), userId: v('userId'), passcode: $('pc1').value,
-    });
-    $('card').innerHTML = `
-      <div class="stack" style="gap:8px"><h2 style="font-size:32px">Check your email</h2><div class="rule3"><i></i><i></i><i></i></div></div>
-      <div class="alert alert-success">You've joined <strong>${escapeHtml(out.trustName)}</strong>. We've sent a link to <strong>${escapeHtml(out.email)}</strong>. Click it to verify your email, then sign in with User ID <strong>${escapeHtml(out.userId)}</strong>.</div>
-      <p class="small muted">The link expires in 24 hours. Accounts not verified within 48 hours are removed. Check your junk folder if it hasn't arrived.</p>
-      <a class="btn btn-primary" href="index.html">Go to sign in</a>`;
-  } catch (err) {
-    showAlert('alert', err.message);
-    setBusy($('btn'), false);
-  }
-});
 </script>
 </body>
 </html>

@@ -3,55 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Choose a new passcode · FP10 Manager 4 by ED&amp;G™</title>
+<title>Choose a new passcode · Signatory Manager by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
 </head>
 <body class="auth h3d">
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="h3d-wrap">
-  <section class="h3d-left" aria-label="About FP10 Manager">
+  <section class="h3d-left" aria-label="About Signatory Manager">
     <div class="h3d-brand">
       <span class="edg-mark edg-lg" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span>
-      <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
+      <div><b>Signatory Manager</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
     </div>
-    <div class="h3d-lead">
-      <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
-      <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-    </div>
-    <div class="h3d-feats">
-      <div class="h3d-feat"><span>FP10HNC</span><b>Pads and registers</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Stack Counter</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Pack Down</b></div>
-    </div>
+    <div class="h3d-lead"><h1>Governance at your fingertips.</h1></div>
   </section>
-  <section class="h3d-card" aria-labelledby="h" id="card">
-      <div class="stack" style="gap:8px"><h2 id="h" style="font-size:32px">Choose a new passcode</h2><div class="rule3"><i></i><i></i><i></i></div></div>
-      <div id="alert"></div>
-      <form id="form" class="stack hidden" style="gap:18px" novalidate>
-        <label class="field">New passcode<input id="pc1" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters" required></label>
-        <label class="field">Confirm new passcode<input id="pc2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-        <button class="btn btn-primary" type="submit" id="btn">Save passcode</button>
-      </form>
-      <p class="small" style="text-align:center" id="links"><a href="index.html">Back to sign in</a> · <a href="forgot.html">Ask for a new link</a></p>
+  <section class="h3d-card" aria-labelledby="h">
+    <div class="stack" style="gap:8px"><h2 id="h">Choose a new passcode</h2><div class="rule3"><i></i><i></i><i></i></div></div>
+    <div id="alert"></div>
+    <form id="form" class="stack hidden" style="gap:18px" novalidate>
+      <label class="field">New passcode<input id="pc1" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters" required></label>
+      <label class="field">Confirm new passcode<input id="pc2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+      <button class="btn btn-primary" type="submit" id="btn">Save passcode</button>
+    </form>
+    <p class="small" style="text-align:center" id="links"><a href="index.html">Back to sign in</a> · <a href="forgot.html">Ask for a new link</a></p>
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="shared/fp10-api.js"></script>
-<script src="shared/stream.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
+<script type="module" src="shared/scene.js"></script>
 <script>
-startTaglines();
 const TOKEN = location.hash.slice(1);
-// Keep the token out of the address bar and history once read.
 history.replaceState(null, '', location.pathname);
 (async () => {
   try {
-    await emailApi('check', { token: TOKEN });
+    await publicApi('check-reset', { token: TOKEN });
     $('form').classList.remove('hidden');
     $('pc1').focus();
-  } catch (err) {
-    showAlert('alert', err.message);
-  }
+  } catch (err) { showAlert('alert', err.message); }
 })();
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -60,7 +48,7 @@ $('form').addEventListener('submit', async (e) => {
   if (a !== b) return showAlert('alert', "The passcodes don't match.");
   setBusy($('btn'), true, 'Saving…');
   try {
-    const out = await emailApi('reset', { token: TOKEN, passcode: a });
+    const out = await publicApi('reset', { token: TOKEN, passcode: a });
     $('form').remove();
     showAlert('alert', `Passcode changed.${out.userId ? ` Sign in with User ID ${out.userId}.` : ''}`, 'success');
     $('links').innerHTML = '<a class="btn btn-primary" href="index.html" style="width:100%">Go to sign in</a>';

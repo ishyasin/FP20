@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer · Signatory Manager by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  .trust { gap: 16px; }
+  .trust-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .site { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .jt-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .jt { font: inherit; font-size: 14px; background: var(--bg); color: var(--navy); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+  .jt:hover, .jt:focus-visible { border-color: var(--teal); }
+  .jt.off { color: var(--faint); text-decoration: line-through; }
+  .site-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; border: 2px dashed var(--field); border-radius: 14px; padding: 22px 16px; background: var(--bg); color: var(--muted); font-size: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop b { color: var(--navy); font-size: 15px; }
+  .drop.over { border-color: var(--teal); background: #e3f3f5; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop:focus-within { outline: 3px solid rgba(18,160,173,.3); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header class="topbar" data-topbar></header>
+<main>
+  <div class="page-head">
+    <div class="title"><h1>Developer panel</h1><p class="muted">Trusts, their sites and wards, and Pharmacy Governance accounts. Only you can import wards in bulk.</p></div>
+    <div class="actions"><a class="btn btn-secondary" href="pharmacy.html">Open the pharmacy screens</a><button class="btn btn-teal" type="button" id="addTrust">Add a trust</button></div>
+  </div>
+  <section class="card" aria-labelledby="jtH">
+    <div class="trust-head"><div><h2 id="jtH">Job titles</h2><span class="small muted">The drop-down people choose from when they sign, for every trust. Switching one off hides it from the list; entries already saved keep their text.</span></div>
+      <button class="btn btn-teal btn-sm" type="button" id="addJT">Add job titles</button></div>
+    <div id="jobTitles" class="jt-list"><span class="faint small">Loading…</span></div>
+  </section>
+  <div id="trusts" class="stack" style="gap:24px"><div class="empty">Loading…</div></div>
+</main>
+<footer class="app-footer" data-footer></footer>
+<script src="vendor/supabase.min.js"></script>
+<script src="vendor/read-excel-file.min.js"></script>
+<script src="shared/api.js"></script>
+<script>
+(async () => {
+  await requirePage('developer');
+  const dev = (action, body = {}) => callFn('app', { action, ...body });
+  let D = { trusts: [], sites: [], wards: [], governance: [] };
+
+  async function load() {
+    try { D = await dev('dev-trusts'); } catch (err) { $('trusts').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    $('trusts').innerHTML = D.trusts.length ? D.trusts.map((t) => {
+      const sites = D.sites.filter((s) => s.trust_id === t.id);
+      const gov = D.governance.filter((g) => g.trust_id === t.id);
+      return `<section class="card trust">
+        <div class="trust-head"><div><h2>${esc(t.name)} ${t.active ? '' : '<span class="pill pill-red">Suspended</span>'}</h2><span class="small muted">Review every ${t.review_months} month${t.review_months === 1 ? '' : 's'} · Signing: ${esc(sigText(t))}</span></div>
+          <div class="actions"><button class="btn btn-secondary btn-sm" data-op="edit-trust" data-id="${t.id}">Edit trust</button><button class="btn btn-secondary btn-sm" data-op="add-site" data-id="${t.id}">Add site</button><button class="btn btn-teal btn-sm" data-op="add-gov" data-id="${t.id}">Add governance account</button></div></div>
+        <div class="stack" style="gap:6px"><h3>Pharmacy Governance</h3>
+          ${gov.length ? `<table class="t"><tbody>${gov.map((g) => `<tr><th scope="row">${esc(g.first_name)} ${esc(g.last_name)}<span class="sub">${esc(g.user_id)} · ${esc(g.email || '')}</span></th><td>${g.active ? '<span class="pill pill-green">Active</span>' : '<span class="pill pill-red">Suspended</span>'}</td>
+            <td><div class="actions"><button class="btn btn-secondary btn-sm" data-op="gov-${g.active ? 'suspend' : 'reactivate'}" data-id="${g.id}">${g.active ? 'Suspend' : 'Reactivate'}</button><button class="linkbtn" data-op="gov-reset" data-id="${g.id}">Set passcode</button><button class="linkbtn danger" data-op="gov-delete" data-id="${g.id}">Delete</button></div></td></tr>`).join('')}</tbody></table>` : '<p class="small faint">No governance account yet.</p>'}
+        </div>
+        <div class="stack" style="gap:10px"><h3>Sites and wards</h3>
+          <label class="drop" data-drop="${t.id}">
+            <input type="file" accept=".xlsx,.csv" data-file="${t.id}">
+            <b>Import wards from Excel</b>
+            <span>Drag a spreadsheet here, or click to choose one. Columns: Site, Ward, and optionally Ward code. Missing sites are added; wards already there are skipped.</span>
+            <a class="linkbtn" href="assets/ward-import-template.xlsx" download>Download a template</a>
+          </label>
+          ${sites.length ? sites.map((s) => {
+            const wards = D.wards.filter((w) => w.site_id === s.id);
+            return `<div class="site"><div class="site-head"><b>${esc(s.name)} ${s.active ? '' : '<span class="pill pill-red">Closed</span>'}</b>
+              <div class="actions"><button class="btn btn-secondary btn-sm" data-op="edit-site" data-id="${s.id}">Edit site</button><button class="btn btn-secondary btn-sm" data-op="add-ward" data-id="${s.id}">Add ward</button></div></div>
+              ${wards.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:45%">Ward</th><th scope="col" style="width:30%">Ward code</th><th scope="col" style="width:25%">Action</th></tr></thead><tbody>${wards.map((w) => `<tr><th scope="row">${esc(w.name)} ${w.active ? '' : '<span class="pill pill-red">Closed</span>'}</th><td data-l="Ward code"><span class="mono-pin">${esc(w.code)}</span></td><td data-l="Action"><div class="actions"><button class="btn btn-secondary btn-sm" data-op="edit-ward" data-id="${w.id}">Edit</button><button class="linkbtn" data-op="new-code" data-id="${w.id}">New code</button></div></td></tr>`).join('')}</tbody></table>` : '<p class="small faint">No wards yet.</p>'}
+            </div>`;
+          }).join('') : '<p class="small faint">No sites yet.</p>'}
+        </div></section>`;
+    }).join('') : '<section class="card"><div class="empty">No trusts yet. Add one to start.</div></section>';
+  }
+
+  const TRUST_FIELDS = (t = {}) => [
+    { id: 'name', label: 'Trust name', value: t.name, required: true },
+    { id: 'reviewMonths', label: 'Ward review interval (months)', type: 'number', value: String(t.review_months || 6), required: true },
+    { id: 'sigTouch', type: 'checkbox', label: '<b>Sign on the touchscreen</b>: draw the signature with a finger on the phone', value: t.sig_touch !== false },
+    { id: 'sigScan', type: 'checkbox', label: '<b>Scan from paper</b>: sign in black ink on white paper and capture it with the phone camera', value: !!t.sig_scan },
+  ];
+  const sigText = (t) => [t.sig_touch !== false && 'touchscreen', t.sig_scan && 'scan from paper'].filter(Boolean).join(' and ');
+  $('addTrust').addEventListener('click', async () => {
+    const o = await dialog({ title: 'Add a trust', fields: TRUST_FIELDS(), confirm: 'Add trust' });
+    if (!o) return;
+    if (!o.sigTouch && !o.sigScan) return toast('Switch on at least one way of signing.');
+    if (await run($('addTrust'), () => dev('dev-save-trust', { name: o.name, reviewMonths: Number(o.reviewMonths), sigTouch: o.sigTouch, sigScan: o.sigScan }), 'Trust added')) load();
+  });
+
+  $('trusts').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-op]'); if (!b) return;
+    const id = b.dataset.id, op = b.dataset.op;
+    let call = null;
+    if (op === 'edit-trust') {
+      const t = D.trusts.find((x) => x.id === id);
+      const o = await dialog({ title: 'Edit trust', fields: [...TRUST_FIELDS(t), { id: 'active', type: 'checkbox', label: 'Active (untick to suspend the whole trust)', value: t.active }], confirm: 'Save' });
+      if (!o) return;
+      if (!o.sigTouch && !o.sigScan) return toast('Switch on at least one way of signing.');
+      call = () => dev('dev-save-trust', { id, name: o.name, reviewMonths: Number(o.reviewMonths), active: o.active, sigTouch: o.sigTouch, sigScan: o.sigScan });
+    } else if (op === 'add-site') {
+      const o = await dialog({ title: 'Add a site', fields: [{ id: 'name', label: 'Site name', required: true }], confirm: 'Add site' });
+      if (!o) return; call = () => dev('dev-save-site', { trustId: id, name: o.name });
+    } else if (op === 'edit-site') {
+      const s = D.sites.find((x) => x.id === id);
+      const o = await dialog({ title: 'Edit site', fields: [{ id: 'name', label: 'Site name', value: s.name, required: true }, { id: 'active', type: 'checkbox', label: 'Open (untick to close the site)', value: s.active }], confirm: 'Save' });
+      if (!o) return; call = () => dev('dev-save-site', { id, name: o.name, active: o.active });
+    } else if (op === 'add-ward') {
+      const o = await dialog({ title: 'Add a ward', fields: [{ id: 'name', label: 'Ward name', required: true }, { id: 'code', label: 'Ward code (leave blank to generate one)', hint: '6–24 letters, numbers or dashes.' }], confirm: 'Add ward' });
+      if (!o) return; call = () => dev('dev-save-ward', { siteId: id, name: o.name, code: o.code || undefined });
+    } else if (op === 'edit-ward') {
+      const w = D.wards.find((x) => x.id === id);
+      const o = await dialog({ title: 'Edit ward', fields: [{ id: 'name', label: 'Ward name', value: w.name, required: true }, { id: 'code', label: 'Ward code', value: w.code, required: true }, { id: 'active', type: 'checkbox', label: 'Open (untick to close the ward)', value: w.active }], confirm: 'Save' });
+      if (!o) return; call = () => dev('dev-save-ward', { id, name: o.name, code: o.code, active: o.active });
+    } else if (op === 'new-code') {
+      const w = D.wards.find((x) => x.id === id);
+      if (!(await dialog({ title: `New code for ${w.name}?`, intro: 'The old code stops working for new sign-ups. Existing accounts are not affected.', confirm: 'Make a new code' }))) return;
+      call = () => dev('dev-save-ward', { id, name: w.name, active: w.active, newCode: true });
+    } else if (op === 'add-gov') {
+      const o = await dialog({ title: 'Add a Pharmacy Governance account', intro: 'Give them the User ID and temporary passcode in person. They choose their own passcode when they first sign in.', fields: [
+        { id: 'firstName', label: 'First name', required: true }, { id: 'lastName', label: 'Last name', required: true },
+        { id: 'email', label: 'Work email', type: 'email', required: true }, { id: 'userId', label: 'User ID', required: true, autocomplete: 'off' },
+        { id: 'passcode', label: 'Temporary passcode', required: true, autocomplete: 'off', hint: 'At least 8 characters.' }], confirm: 'Create account' });
+      if (!o) return; call = () => dev('dev-create-governance', { trustId: id, ...o });
+    } else if (op.startsWith('gov-')) {
+      const g = D.governance.find((x) => x.id === id), name = `${g.first_name} ${g.last_name}`;
+      const sub = op.slice(4);
+      const body = { id, op: sub };
+      if (sub === 'reset') {
+        const o = await dialog({ title: `Set a passcode for ${name}`, fields: [{ id: 'passcode', label: 'Temporary passcode', required: true, autocomplete: 'off' }], confirm: 'Set passcode' });
+        if (!o) return; body.passcode = o.passcode;
+      } else if (sub === 'delete') {
+        if (!(await confirmDelete({ title: `Delete ${name}'s account?`, consequence: 'They can no longer sign in to Pharmacy Governance.' }))) return;
+      } else if (sub === 'suspend') {
+        if (!(await dialog({ title: `Suspend ${name}?`, intro: 'They cannot sign in until reactivated.', confirm: 'Suspend', danger: true }))) return;
+      }
+      call = () => dev('dev-governance-account', body);
+    }
+    if (call && await run(b, call, 'Saved')) load();
+  });
+
+  // ── Bulk import from Excel (developer only) ──
+  // Reads the first sheet of an .xlsx file (or a .csv) into rows of cells.
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  async function readRows(file) {
+    if (file.size > 5 * 1024 * 1024) throw new Error('That file is over 5 MB. Split it into smaller sheets.');
+    let grid;
+    if (/\.csv$/i.test(file.name)) grid = parseCsv((await file.text()).replace(/^\uFEFF/, ''));
+    else if (/\.xlsx$/i.test(file.name)) {
+      try { grid = await readXlsxFile(file); } catch { throw new Error("That file couldn't be read as an Excel sheet."); }
+    } else throw new Error('Use an Excel .xlsx file or a .csv file. Older .xls files: open in Excel and save as .xlsx.');
+    grid = grid.map((r) => r.map((c) => (c == null ? '' : String(c)))).filter((r) => r.some((c) => c.trim()));
+    if (!grid.length) return [];
+    // Find the columns by their headings; without headings, use A = Site, B = Ward, C = Ward code.
+    const head = grid[0].map((h) => h.trim().toLowerCase());
+    let si = head.findIndex((h) => /site|hospital/.test(h));
+    let wi = head.findIndex((h) => /ward|unit|area|department/.test(h) && !/code/.test(h));
+    let ci = head.findIndex((h) => /code/.test(h));
+    let body = grid.slice(1);
+    if (si < 0 || wi < 0) { si = 0; wi = 1; ci = 2; body = grid; }
+    return body.map((row) => ({ site: String(row[si] ?? '').trim(), ward: String(row[wi] ?? '').trim(), code: ci >= 0 ? String(row[ci] ?? '').trim() : '' }))
+      .filter((x) => x.site || x.ward);
+  }
+  async function importFile(trustId, file) {
+    const t = D.trusts.find((x) => x.id === trustId);
+    let rows;
+    try { rows = await readRows(file); } catch (err) { toast(err.message); return; }
+    if (!rows.length) { toast('No wards found in that sheet.'); return; }
+    const known = new Set(D.sites.filter((s) => s.trust_id === trustId).map((s) => s.name.toLowerCase()));
+    const newSites = [...new Set(rows.map((r) => r.site).filter((n) => n && !known.has(n.toLowerCase())))];
+    const sample = rows.slice(0, 12);
+    const ok = await dialog({
+      title: `Import ${rows.length} ward${rows.length === 1 ? '' : 's'} into ${t.name}?`,
+      intro: `${newSites.length ? `${newSites.length} new site${newSites.length === 1 ? '' : 's'} will be added: ${esc(newSites.join(', '))}. ` : ''}Wards already on a site are skipped. Wards without a code get a random one.`,
+      html: `<div class="table-wrap" style="max-height:300px;overflow:auto"><table class="t"><thead><tr><th scope="col" style="width:40%">Site</th><th scope="col" style="width:40%">Ward</th><th scope="col" style="width:20%">Code</th></tr></thead><tbody>
+        ${sample.map((r) => `<tr><td>${esc(r.site) || '<span style="color:var(--red)">missing</span>'}</td><td>${esc(r.ward) || '<span style="color:var(--red)">missing</span>'}</td><td><span class="mono-pin">${esc(r.code) || 'random'}</span></td></tr>`).join('')}
+        </tbody></table></div>${rows.length > sample.length ? `<p class="small muted">…and ${rows.length - sample.length} more.</p>` : ''}`,
+      confirm: 'Import wards',
+    });
+    if (!ok) return;
+    try {
+      const out = await dev('dev-import-wards', { trustId, rows });
+      await load();
+      await dialog({
+        title: 'Import finished',
+        intro: `${out.added} ward${out.added === 1 ? '' : 's'} added, ${out.skipped} already there, ${out.sitesAdded} new site${out.sitesAdded === 1 ? '' : 's'}.${out.problemCount ? ` ${out.problemCount} row${out.problemCount === 1 ? '' : 's'} not imported:` : ''}`,
+        html: out.problemCount ? `<ul class="small" style="max-height:220px;overflow:auto;margin:0;padding-left:18px">${out.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '',
+        confirm: 'Close', cancel: null,
+      });
+    } catch (err) { toast(err.message); }
+  }
+  $('trusts').addEventListener('change', (e) => {
+    const inp = e.target.closest('input[data-file]');
+    if (inp && inp.files[0]) { importFile(inp.dataset.file, inp.files[0]); inp.value = ''; }
+  });
+  $('trusts').addEventListener('dragover', (e) => { const z = e.target.closest('.drop'); if (z) { e.preventDefault(); z.classList.add('over'); } });
+  $('trusts').addEventListener('dragleave', (e) => { const z = e.target.closest('.drop'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+  $('trusts').addEventListener('drop', (e) => {
+    const z = e.target.closest('.drop'); if (!z) return;
+    e.preventDefault(); z.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (f) importFile(z.dataset.drop, f);
+  });
+
+  // ── Job titles ──
+  let JT = [];
+  async function loadJT() {
+    try { ({ titles: JT } = await dev('dev-job-titles')); } catch (err) { $('jobTitles').innerHTML = `<span class="small" style="color:var(--red)">${esc(err.message)}</span>`; return; }
+    $('jobTitles').innerHTML = JT.length
+      ? JT.map((j) => `<button type="button" class="jt${j.active ? '' : ' off'}" data-jt="${j.id}" title="Edit">${esc(j.title)}${j.active ? '' : ' (off)'}</button>`).join('')
+      : '<span class="small faint">No job titles yet. Until you add some, people type their own.</span>';
+  }
+  $('addJT').addEventListener('click', async () => {
+    const o = await dialog({ title: 'Add job titles', intro: 'One per line, for example <b>Registered Nurse</b>. Any already on the list are skipped.', fields: [{ id: 'titles', type: 'textarea', label: 'Job titles', required: true, rows: 8, maxlength: 8000 }], confirm: 'Add' });
+    if (!o) return;
+    await run($('addJT'), async () => {
+      const out = await dev('dev-add-job-titles', { titles: o.titles.split(/\r?\n/) });
+      toast(`${out.added} added${out.skipped ? `, ${out.skipped} already there` : ''}`);
+      await loadJT();
+    });
+  });
+  $('jobTitles').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-jt]'); if (!b) return;
+    const j = JT.find((x) => x.id === b.dataset.jt);
+    const o = await dialog({ title: 'Edit job title', fields: [{ id: 'title', label: 'Job title', value: j.title, required: true }, { id: 'active', type: 'checkbox', label: 'Show in the drop-down', value: j.active }], confirm: 'Save' });
+    if (!o) return;
+    if (await run(b, () => dev('dev-save-job-title', { id: j.id, title: o.title, active: o.active }), 'Saved')) loadJT();
+  });
+  loadJT();
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the CD signatory list · Signatory Manager by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  body { background: var(--bg); }
+  .phone-head { background: var(--navy); color: #fff; padding: 18px 20px 22px; }
+  .phone-head .in { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .phone-head h1 { font-size: 26px; }
+  .phone-head .eyebrow { font-size: 12px; }
+  .phone-head .where { color: var(--on-navy); font-size: 15px; }
+  main { max-width: 560px; padding: 20px 18px 40px; gap: 16px; }
+  .sigbox canvas { height: 200px; }
+  .field input.locked { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+</style>
+</head>
+<body>
+<header class="phone-head"><div class="in">
+  <div class="brand"><span class="edg-mark" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span><span class="brand-text"><span class="brand-name">Signatory Manager</span><span class="brand-sub">by ED&amp;G™</span></span></div>
+  <div class="stack" style="gap:4px">
+    <span class="eyebrow" id="trustName"></span>
+    <h1 id="title">Join the CD signatory list</h1>
+    <span class="where" id="where">Checking your link…</span>
+  </div>
+</div></header>
+<main>
+  <div id="alert"></div>
+  <form id="form" class="stack" style="gap:16px" novalidate hidden>
+    <p class="muted small" id="intro"></p>
+    <label class="field">Full name<input id="fullName" autocomplete="name" maxlength="80" required><span class="hint-text" id="nameNote" hidden>Set by the person who invited you. If it's wrong, ask pharmacy governance to change it.</span></label>
+    <label class="field">Professional Registration Number<input id="pin" class="serial" autocomplete="off" maxlength="12" required></label>
+    <label class="field">Job title<input id="jobTitle" maxlength="80" required></label>
+    <div id="sigCap"></div>
+    <label class="check box"><input type="checkbox" id="confirm"><span>I confirm these details are mine and this is the signature I will use to order controlled drugs for this ward.</span></label>
+    <div id="formAlert"></div>
+    <button class="btn btn-teal" type="submit" id="btn" style="min-height:54px;font-size:17px">Submit to pharmacy</button>
+    <p class="small muted">This link works once. After you submit, pharmacy checks your name and Professional Registration Number before you are added. If you need to sign again, ask your ward manager to resend the link.</p>
+  </form>
+  <section class="card" id="done" hidden>
+    <h2>Thank you</h2>
+    <p id="doneMsg"></p>
+    <div class="alert alert-warn" id="destroyNote" hidden role="note"><b>Now destroy the paper with your signature on it.</b> Tear it up and put it in confidential waste.</div>
+    <p class="small muted">You can close this page. The link no longer works.</p>
+  </section>
+</main>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
+<script>
+{
+  const TOKEN = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  let cap = null;
+  (async () => {
+    try {
+      const l = await publicApi('get-sign-link', { token: TOKEN });
+      $('trustName').textContent = l.trustName;
+      $('where').textContent = `${l.wardName}, ${l.siteName}`;
+      if (l.resign) {
+        $('title').textContent = 'Sign again for the CD signatory list';
+        $('intro').textContent = 'Check your details and sign again. Pharmacy checks the new signature before it is used.';
+      } else {
+        $('intro').textContent = `Invite for ${l.email}.`;
+      }
+      $('fullName').value = l.fullName; $('pin').value = l.pin; $('jobTitle').value = l.jobTitle;
+      useJobTitleList('jobTitle', l.jobTitles, l.jobTitle);
+      if (l.nameLocked) { $('fullName').readOnly = true; $('fullName').classList.add('locked'); $('nameNote').hidden = false; }
+      $('form').hidden = false;
+      cap = mountSignature($('sigCap'), l.methods || { touch: true, scan: false });
+    } catch (err) {
+      $('where').textContent = '';
+      showAlert('alert', err.message);
+    }
+  })();
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('fullName').value.trim().length < 2) return showAlert('formAlert', 'Enter your full name.');
+    if (!$('pin').value.trim()) return showAlert('formAlert', 'Enter your Professional Registration Number.');
+    if ($('jobTitle').value.trim().length < 2) return showAlert('formAlert', $('jobTitle').tagName === 'SELECT' ? 'Choose your job title.' : 'Enter your job title.');
+    if (!cap || !cap.ready) return showAlert('formAlert', cap ? cap.missing() : 'Add your signature.');
+    if (!$('confirm').checked) return showAlert('formAlert', 'Tick the box to confirm your details and signature.');
+    setBusy($('btn'), true, 'Submitting…');
+    try {
+      const sig = cap.png();
+      let features = null;
+      try { features = await sigFeatures(sig); } catch { /* matching data is optional */ }
+      const out = await publicApi('submit-sign-link', {
+        token: TOKEN, fullName: $('fullName').value, pin: $('pin').value, jobTitle: $('jobTitle').value, signature: sig, method: cap.method, features, confirm: true,
+      });
+      $('form').hidden = true;
+      $('done').hidden = false;
+      $('doneMsg').textContent = `Your details have gone to pharmacy for ${out.wardName}. Once they have checked your name and Professional Registration Number, you are on the list.`;
+      if (cap.method === 'scan') $('destroyNote').hidden = false;
+    } catch (err) {
+      showAlert('formAlert', err.message);
+      setBusy($('btn'), false);
+    }
+  });
+}
+</script>
+</body>
+</html>

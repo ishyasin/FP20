@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharmacy · Signatory Manager by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+<style>
+  .tabbar { background: var(--navy); }
+  .panel[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header class="topbar" data-topbar></header>
+<nav class="tabbar" aria-label="Sections"><div class="tabs" role="tablist" id="tabs"></div></nav>
+<main id="main">
+  <!-- Ward lists -->
+  <section class="panel stack" style="gap:24px" id="p-lists" role="tabpanel" aria-labelledby="t-lists">
+    <div class="page-head">
+      <div class="title"><h1>Ward signatory lists</h1><p class="muted">Every ward's list, its last review by the ward, and when the next one is due.</p></div>
+      <div class="tag" id="intervalTag" hidden></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <section class="card">
+      <div class="filters">
+        <label class="field">Site<select id="fSite"><option value="">All sites</option></select></label>
+        <label class="field">Status<select id="fState"><option value="">All</option><option value="overdue">Overdue or never reviewed</option><option value="due">Due within 30 days</option><option value="ok">In date</option></select></label>
+        <label class="field">Search ward<input id="fWard" type="search" placeholder="Ward name"></label>
+      </div>
+      <div class="table-wrap" id="wardTable"><div class="empty">Loading…</div></div>
+    </section>
+    <div class="retention" data-gov>
+      <div class="stack" style="gap:4px;flex:1 1 480px"><strong>Record retention</strong>
+        <p>Removed and rejected signatories are kept for <span data-keep></span> years from the date they came off the list, with name, Professional Registration Number, signature and who actioned it, then permanently erased. Each one shows its erase date under Removed records.</p></div>
+      <button class="btn btn-teal" type="button" data-goto="removed">Open removed records</button>
+    </div>
+  </section>
+
+  <!-- One ward -->
+  <section class="panel stack" style="gap:22px" id="p-ward" hidden>
+    <button class="linkbtn" type="button" data-goto="lists" style="align-self:flex-start">← All wards</button>
+    <div class="page-head"><div class="title"><span class="eyebrow" style="color:var(--teal-text)" id="wWhere"></span><h1 id="wName"></h1></div><div id="wCode"></div></div>
+    <div id="wBanner"></div>
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline"><h2>Everyone on this ward</h2><span class="small faint" id="wCounts"></span></div>
+      <div id="wMgrs"></div>
+      <div class="table-wrap" id="wList"></div>
+    </section>
+    <section class="card" id="wInvite" data-approver>
+      <h2 style="font-size:17px">Add someone to this ward</h2>
+      <form id="wInvForm" class="filters" novalidate><label class="field">Full name<input id="wInvName" maxlength="80" autocomplete="off"></label><label class="field">Work email<input id="wInvEmail" type="email" placeholder="name@nhs.net"></label><button class="btn btn-teal" id="wInvBtn" type="submit">Send invite</button></form>
+    </section>
+  </section>
+
+  <!-- Verification queue -->
+  <section class="panel stack" style="gap:20px" id="p-queue" hidden>
+    <div class="title"><h1>Verification queue</h1><p class="muted">New signatories who have completed their link. Check the name and Professional Registration Number on the professional register, then confirm.</p></div>
+    <div id="queue" class="stack" style="gap:18px"><div class="empty">Loading…</div></div>
+  </section>
+
+  <!-- Removal flags -->
+  <section class="panel stack" style="gap:20px" id="p-flags" hidden>
+    <div class="title"><h1>Removal flags</h1><p class="muted">Wards have said these people no longer work there. They stay authorised until you process the flag.</p></div>
+    <section class="card"><div class="table-wrap" id="flags"><div class="empty">Loading…</div></div></section>
+  </section>
+
+  <!-- Search -->
+  <section class="panel stack" style="gap:20px" id="p-search" hidden>
+    <div class="title"><h1>Find a signatory</h1><p class="muted">Choose a ward to see everyone on it, or search by name, email or Professional Registration Number. Use both to search within one ward.</p></div>
+    <form id="sForm" class="filters" novalidate>
+      <label class="field" style="flex:1 1 220px">Ward<select id="sWard"><option value="">Any ward</option></select></label>
+      <label class="field" style="flex:2 1 260px">Name, email or Professional Registration Number<input id="sQ" type="search" autocomplete="off"></label>
+      <button class="btn btn-primary" type="submit" id="sBtn">Search</button></form>
+    <div id="sOut" class="stack" style="gap:18px"></div>
+  </section>
+
+  <!-- Match a signature -->
+  <section class="panel stack" style="gap:20px" id="p-match" hidden>
+    <div class="title"><h1>Match a signature</h1><p class="muted">Scan a signature, for example from a CD order, and see the signatures across the whole trust that look most like it.</p></div>
+    <div class="alert alert-warn" role="note"><b>This ranks by likeness only. It is not proof of who signed.</b> Always compare the signatures by eye, and check the person's name, ward and status before acting on a match.</div>
+    <div class="split2">
+      <section class="card main stack" style="gap:12px">
+        <h2>1. Scan the signature</h2>
+        <ol class="scan-steps"><li>Lay the order flat in good light.</li><li>Open the camera and fit <b>just the signature</b> inside the box, with as little printed text or lines as possible.</li><li>It is captured automatically once it is clear.</li></ol>
+        <div class="stack" style="gap:12px" id="mScanner"></div>
+      </section>
+      <aside class="side"><section class="card stack" style="gap:8px"><h2 style="font-size:17px">How matching works</h2>
+        <p class="small muted">The scanned signature's shape is compared with every signature on file in the trust, and the closest are listed with a likeness score. Faint, cramped or partly covered signatures give weaker results. Nothing scanned here is saved.</p></section></aside>
+    </div>
+    <div id="mOut" class="stack" style="gap:16px"></div>
+  </section>
+
+  <!-- Accounts -->
+  <section class="panel stack" style="gap:20px" id="p-accounts" hidden>
+    <div class="page-head"><div class="title"><h1>Accounts</h1><p class="muted">Staff who can sign in for this trust.</p></div>
+      <div class="actions"><button class="btn btn-teal" type="button" id="newAcc">Add dispensary account</button><button class="btn btn-secondary" type="button" id="newMgr">Invite a ward manager</button></div></div>
+    <section class="card"><div class="table-wrap" id="accounts"><div class="empty">Loading…</div></div></section>
+  </section>
+
+  <!-- Removed -->
+  <section class="panel stack" style="gap:20px" id="p-removed" hidden>
+    <div class="title"><h1>Removed records</h1><p class="muted">Removed and rejected signatories. Each is kept for <span data-keep></span> years from the date it came off the list, then permanently erased.</p></div>
+    <section class="card"><div class="table-wrap" id="removed"><div class="empty">Loading…</div></div></section>
+  </section>
+
+  <!-- Audit -->
+  <section class="panel stack" style="gap:20px" id="p-audit" hidden>
+    <div class="title"><h1>Audit trail</h1><p class="muted">Every change, newest first. Kept for <span data-keep></span> years.</p></div>
+    <form id="aForm" class="filters" novalidate><label class="field">Filter<input id="aQ" type="search" placeholder="Name, ward or action"></label><button class="btn btn-secondary" type="submit">Filter</button></form>
+    <section class="card"><div class="table-wrap" id="audit"><div class="empty">Loading…</div></div></section>
+  </section>
+
+  <!-- Settings -->
+  <section class="panel stack" style="gap:20px" id="p-settings" hidden>
+    <div class="title"><h1>Settings</h1></div>
+    <section class="card">
+      <h2>Ward review interval</h2>
+      <p class="muted small">How often each ward manager must confirm their list is current.</p>
+      <form id="setForm" class="filters" novalidate><label class="field">Every (months)<input id="setMonths" type="number" min="1" max="36" inputmode="numeric"></label><button class="btn btn-primary" type="submit" id="setBtn">Save</button></form>
+    </section>
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><h2>Wards and codes</h2><button class="btn btn-teal btn-sm" type="button" id="addWard">Add a ward</button></div>
+      <p class="muted small">Add wards one at a time. A ward manager enters their ward's code when they sign up. Changing a code stops the old one working for new sign-ups; existing accounts are not affected.</p>
+      <div class="table-wrap" id="codes"></div>
+    </section>
+  </section>
+</main>
+<footer class="app-footer" data-footer></footer>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
+<script>
+(async () => {
+  const me = await requirePage(['governance', 'dispensary_manager', 'dispensary_readonly', 'developer']);
+  const GOV = me.role === 'governance' || me.role === 'developer';
+  const APPROVER = GOV || me.role === 'dispensary_manager';
+  document.querySelectorAll('[data-keep]').forEach((x) => { x.textContent = KEEP_YEARS; });
+  if (!GOV) document.querySelectorAll('[data-gov]').forEach((x) => x.remove());
+  if (!APPROVER) document.querySelectorAll('[data-approver]').forEach((x) => x.remove());
+
+  const TABS = [
+    ['lists', 'Ward lists', true], ['queue', 'Verification queue', APPROVER], ['flags', 'Removal flags', APPROVER],
+    ['search', 'Find a signatory', true], ['match', 'Match a signature', GOV], ['accounts', 'Accounts', GOV], ['removed', 'Removed records', GOV],
+    ['audit', 'Audit trail', GOV], ['settings', 'Settings', GOV],
+  ].filter((t) => t[2]);
+  $('tabs').innerHTML = TABS.map(([id, label]) => `<button type="button" role="tab" id="t-${id}" aria-controls="p-${id}" aria-selected="false" data-tab="${id}">${label}${id === 'queue' ? ' <span class="badge" id="b-queue"></span>' : ''}${id === 'flags' ? ' <span class="badge amber" id="b-flags"></span>' : ''}</button>`).join('');
+
+  let current = 'lists';
+  const loaders = {};
+  function show(id, push = true) {
+    document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== `p-${id}`; });
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === (id === 'ward' ? 'lists' : id))));
+    current = id;
+    if (push && id !== 'ward') history.replaceState(null, '', `#${id}`);
+    if (loaders[id]) loaders[id]();
+    window.scrollTo(0, 0);
+  }
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); });
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) show(g.dataset.goto); });
+
+  // ── Ward lists ──
+  let wards = [], months = 6;
+  loaders.lists = async () => {
+    try {
+      const out = await api('wards-overview');
+      wards = out.wards; months = out.reviewMonths;
+    } catch (err) { $('wardTable').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    $('intervalTag').hidden = false;
+    $('intervalTag').innerHTML = `<span>Review interval</span> <b>every ${months} month${months === 1 ? '' : 's'}</b>`;
+    const sites = [...new Map(wards.map((w) => [w.siteId, w.siteName])).entries()];
+    const keepSite = $('fSite').value;
+    $('fSite').innerHTML = '<option value="">All sites</option>' + sites.map(([id, n]) => `<option value="${id}" ${id === keepSite ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    const count = (f) => wards.filter(f).length;
+    const pending = wards.reduce((a, w) => a + w.pending, 0), flagged = wards.reduce((a, w) => a + w.flagged, 0);
+    $('stats').innerHTML = [
+      ['#4caf50', '#2b6a2e', count((w) => w.state === 'ok'), 'In date'],
+      ['#e0a030', '#7a4a00', count((w) => w.state === 'due'), 'Due within 30 days'],
+      ['#a33a3a', '#a33a3a', count((w) => w.state === 'overdue' || w.state === 'never'), 'Overdue or never reviewed'],
+      ['#12a0ad', '#0a6f7a', pending, 'Awaiting verification'],
+    ].map(([c, t, n, l]) => `<div class="stat" style="--c:${c};--c-text:${t}"><b>${n}</b><span>${l}</span></div>`).join('');
+    if ($('b-queue')) $('b-queue').textContent = pending || '';
+    if ($('b-flags')) $('b-flags').textContent = flagged || '';
+    drawWards();
+  };
+  function drawWards() {
+    const site = $('fSite').value, st = $('fState').value, q = $('fWard').value.trim().toLowerCase();
+    const list = wards.filter((w) => (!site || w.siteId === site) && (!q || w.name.toLowerCase().includes(q))
+      && (!st || (st === 'overdue' ? ['overdue', 'never'].includes(w.state) : w.state === st)));
+    const rank = { never: 0, overdue: 1, due: 2, ok: 3 };
+    list.sort((a, b) => rank[a.state] - rank[b.state] || (b.daysOver ?? 0) - (a.daysOver ?? 0));
+    $('wardTable').innerHTML = list.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:24%">Ward</th><th scope="col" style="width:13%">Site</th><th scope="col" style="width:12%">Authorised</th><th scope="col" style="width:15%">Ward manager</th><th scope="col" style="width:11%">Last review</th><th scope="col" style="width:11%">Next due</th><th scope="col" style="width:14%">Status</th></tr></thead><tbody>
+      ${list.map((w) => `<tr><th scope="row"><a href="#" class="ward-link" data-ward="${w.id}">${esc(w.name)}</a>${w.pending || w.flagged || w.invited ? `<span class="sub">${[w.pending && `${w.pending} awaiting pharmacy`, w.flagged && `${w.flagged} flagged as left`, w.invited && `${w.invited} link${w.invited === 1 ? '' : 's'} sent`].filter(Boolean).join(' · ')}</span>` : ''}</th>
+        <td data-l="Site">${esc(w.siteName)}</td><td data-l="Authorised">${w.authorised}</td>
+        <td data-l="Ward manager">${w.managers.length ? esc(w.managers.join(', ')) : '<span class="faint">No manager yet</span>'}</td>
+        <td data-l="Last review">${w.lastReviewedAt ? fmtDate(w.lastReviewedAt) : 'Never'}</td><td data-l="Next due">${w.nextDue ? fmtDate(w.nextDue) : '—'}</td>
+        <td data-l="Status">${reviewPill(w)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No wards match.</div>';
+  }
+  ['fSite', 'fState'].forEach((id) => $(id).addEventListener('change', drawWards));
+  $('fWard').addEventListener('input', drawWards);
+  $('wardTable').addEventListener('click', (e) => { const a = e.target.closest('[data-ward]'); if (a) { e.preventDefault(); openWard(a.dataset.ward); } });
+
+  // Ward managers, highlighted in light yellow wherever people are listed.
+  function managerStrip(managers = []) {
+    if (!managers.length) return '<p class="small faint" style="margin:0 0 10px">No ward manager yet.</p>';
+    return `<div class="mgr-strip"><span>Ward manager${managers.length === 1 ? '' : 's'}:</span> ${managers.map((m) => `<span class="pill pill-mgr">${esc(m.name)}${m.approved ? '' : ' · waiting for checks'}</span>`).join(' ')}
+      <span class="small faint">Highlighted in yellow in the list.</span></div>`;
+  }
+  // A read-only table of a ward's people (used by Find a signatory).
+  function peopleTable(rows) {
+    return rows.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:26%">Name</th><th scope="col" style="width:20%">Job title</th><th scope="col" style="width:26%">Signature</th><th scope="col" style="width:28%">Status</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr${r.isManager ? ' class="mgr"' : ''}><th scope="row">${esc(r.fullName || r.email)}${r.isManager ? ' <span class="pill pill-mgr">Ward manager</span>' : ''}<span class="sub">${r.pin ? `Professional Registration Number: ${esc(r.pin)}` : esc(r.email)}</span></th>
+        <td data-l="Job title">${esc(r.jobTitle || '—')}</td>
+        <td data-l="Signature">${r.signature ? sigImg(r.signature, r.fullName, 'sig-img small') : '<span class="faint">Not signed yet</span>'}</td>
+        <td data-l="Status">${statusPill(r)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No one is on this ward yet.</div>';
+  }
+
+  // ── One ward ──
+  let wardId = null, wardData = null;
+  async function openWard(id) { wardId = id; show('ward'); }
+  loaders.ward = async () => {
+    $('wList').innerHTML = '<div class="empty">Loading…</div>';
+    try { wardData = await api('ward-list', { wardId }); } catch (err) { $('wList').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    const w = wardData.ward;
+    $('wName').textContent = w.name; $('wWhere').textContent = w.siteName;
+    $('wCode').innerHTML = w.code ? `<div class="tag"><span>Ward code</span> <b class="mono-pin">${esc(w.code)}</b></div>` : '';
+    const cls = w.state === 'ok' ? 'green' : (w.state === 'due' ? 'amber' : 'red');
+    $('wBanner').innerHTML = `<div class="banner ${cls}"><div class="txt"><strong>${reviewPill(w)}</strong><span class="small">${w.lastReviewedAt ? `Last reviewed by the ward on ${fmtDate(w.lastReviewedAt)} (${esc(w.lastReviewedBy)}).` : 'The ward has not reviewed this list yet.'}${w.nextDue ? ` Next review due ${fmtDate(w.nextDue)}.` : ''}</span></div></div>`;
+    const rows = wardData.rows;
+    $('wCounts').textContent = `${rows.filter((r) => r.authorised).length} authorised`;
+    $('wMgrs').innerHTML = managerStrip(wardData.managers);
+    $('wList').innerHTML = rows.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:22%">Name</th><th scope="col" style="width:18%">Job title</th><th scope="col" style="width:22%">Signature</th><th scope="col" style="width:20%">Status</th><th scope="col" style="width:18%">Action</th></tr></thead><tbody>
+      ${rows.map((r) => {
+        const acts = [];
+        if (GOV && r.status === 'verified') acts.push(`<button class="btn btn-secondary btn-sm" data-act="suspend-row" data-id="${r.id}">Suspend</button>`);
+        if (GOV && r.status === 'suspended') acts.push(`<button class="btn btn-secondary btn-sm" data-act="reinstate-row" data-id="${r.id}">Reinstate</button>`);
+        if (APPROVER && ['invited', 'pending', 'verified', 'suspended'].includes(r.status) && !r.trustSuspended) acts.push(`<button class="linkbtn" data-act="resend" data-id="${r.id}">${r.status === 'invited' ? 'Resend link' : 'Ask to sign again'}</button>`);
+        if (GOV) acts.push(`<button class="linkbtn danger" data-act="remove-row" data-id="${r.id}">Delete from ward</button>`);
+        return `<tr${r.isManager ? ' class="mgr"' : ''}><th scope="row">${esc(r.fullName || r.email)}${r.isManager ? ' <span class="pill pill-mgr">Ward manager</span>' : ''}<span class="sub">${r.pin ? `Professional Registration Number: ${esc(r.pin)}` : esc(r.email)}</span></th>
+          <td data-l="Job title">${esc(r.jobTitle || '—')}</td>
+          <td data-l="Signature">${r.signature ? sigImg(r.signature, r.fullName, 'sig-img small') : '<span class="faint">Not signed yet</span>'}</td>
+          <td data-l="Status">${statusPill(r)}${r.trustSuspended ? `<span class="sub">Suspended trust-wide ${fmtDate(r.trustSuspendedAt)}</span>` : ''}${r.status === 'verified' ? `<span class="sub">Verified ${fmtDate(r.verifiedAt)} by ${esc(r.verifiedBy || '')}</span>` : ''}</td>
+          <td data-l="Action"><div class="actions">${acts.join('') || '<span class="faint">—</span>'}</div></td></tr>`;
+      }).join('')}</tbody></table>` : '<div class="empty">No one is on this list yet.</div>';
+  };
+  $('wList').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const r = wardData.rows.find((x) => x.id === b.dataset.id);
+    const name = r.fullName || r.email;
+    let body = { rowId: r.id }, act = b.dataset.act;
+    if (act === 'suspend-row') {
+      const o = await dialog({ title: `Suspend ${name} on this ward`, intro: 'They show as not authorised to order CDs on this ward until reinstated.', fields: [{ id: 'reason', type: 'textarea', label: 'Reason (optional)' }], confirm: 'Suspend', danger: true });
+      if (!o) return; body.reason = o.reason;
+    } else if (act === 'remove-row') {
+      const o = await dialog({ title: `Delete ${name} from this ward`, intro: `They come off this ward's list. The record is kept for ${KEEP_YEARS} years, then erased.`, fields: [{ id: 'reason', type: 'textarea', label: 'Reason', required: true }], confirm: 'Delete from ward', danger: true });
+      if (!o) return; body.reason = o.reason;
+    } else if (act === 'resend') {
+      act = 'resend-link';
+      if (r.status !== 'invited') {
+        const o = await dialog({ title: 'Ask to sign again', intro: `${esc(name)} gets a new link by email. Once they sign again, the new signature must be verified, and they are not authorised until then.`, confirm: 'Send link' });
+        if (!o) return;
+      }
+    }
+    if (await run(b, () => api(act, body), 'Saved')) loaders.ward();
+  });
+  $('wInvForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fullName = $('wInvName').value.trim(), email = $('wInvEmail').value.trim();
+    if (fullName.length < 2) return toast('Enter their full name.');
+    if (!email) return toast('Enter a work email.');
+    if (await run($('wInvBtn'), () => api('invite', { wardId, fullName, email }), 'Added')) { $('wInvEmail').value = ''; $('wInvName').value = ''; loaders.ward(); }
+  });
+
+  // ── Verification queue ──
+  loaders.queue = async () => {
+    let items;
+    try { ({ items } = await api('queue')); } catch (err) { $('queue').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    if ($('b-queue')) $('b-queue').textContent = items.length || '';
+    $('queue').innerHTML = items.length ? items.map((r) => `<article class="item">
+      <div class="who">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin:0">${esc(r.fullName)}</h2>
+          ${r.managerSignup ? '<span class="pill pill-navy">Ward manager sign-up</span>' : ''}
+          ${r.otherWards.length ? `<span class="pill pill-amber">Already verified on ${esc(r.otherWards.join(', '))}</span>` : '<span class="pill pill-teal">New</span>'}</div>
+        <div class="kvs">
+          <div><span>Professional Registration Number</span><b class="mono-pin">${esc(r.pin)}</b></div>
+          <div><span>Job title</span><b>${esc(r.jobTitle)}</b></div>
+          <div><span>Ward</span><b>${esc(r.wardName)}, ${esc(r.siteName)}</b></div>
+          <div><span>Added by</span><b>${esc(r.invitedBy || '—')}</b></div>
+          <div><span>Email</span><b>${esc(r.email)}</b></div>
+          <div><span>Signed</span><b>${fmtDateTime(r.signedAt)}</b></div>
+          <div><span>How they signed</span><b>${r.signatureMethod === 'scan' ? 'Scanned from paper' : 'Drawn on a touchscreen'}</b></div>
+        </div>
+      </div>
+      <div class="sig">
+        <span class="kvs"><span>Signature</span></span>
+        ${sigImg(r.signature, r.fullName, 'sig-img big')}
+        <label class="check box"><input type="checkbox" data-pin="${r.id}"><span>I have checked this name and Professional Registration Number on the <a href="https://www.nmc.org.uk/registration/search-the-register/" target="_blank" rel="noopener">NMC register</a> (or <a href="https://www.hcpc-uk.org/check-the-register/" target="_blank" rel="noopener">HCPC register</a>) and they match.</span></label>
+        <div class="actions"><button class="btn btn-green" data-verify="${r.id}">Confirm and verify</button><button class="btn btn-secondary" style="color:var(--red);border-color:var(--red)" data-reject="${r.id}">Reject with reason</button></div>
+      </div></article>`).join('') : '<section class="card"><div class="empty">Nothing waiting. New signatories appear here once they have completed their link.</div></section>';
+  };
+  $('queue').addEventListener('click', async (e) => {
+    const v = e.target.closest('[data-verify]'), x = e.target.closest('[data-reject]');
+    if (v) {
+      const box = document.querySelector(`[data-pin="${v.dataset.verify}"]`);
+      if (!box.checked) return toast('Tick the box once you have checked the name and Professional Registration Number.');
+      if (await run(v, () => api('verify', { rowId: v.dataset.verify, pinChecked: true }), 'Verified')) loaders.queue();
+    } else if (x) {
+      const o = await dialog({ title: 'Reject this signatory', intro: `They are not added to the list. The record is kept for ${KEEP_YEARS} years.`, fields: [{ id: 'reason', type: 'textarea', label: 'Reason', required: true }], confirm: 'Reject', danger: true });
+      if (!o) return;
+      if (await run(x, () => api('reject', { rowId: x.dataset.reject, reason: o.reason }), 'Rejected')) loaders.queue();
+    }
+  });
+
+  // ── Removal flags ──
+  loaders.flags = async () => {
+    let items;
+    try { ({ items } = await api('flags')); } catch (err) { $('flags').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    if ($('b-flags')) $('b-flags').textContent = items.length || '';
+    $('flags').innerHTML = items.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:24%">Name</th><th scope="col" style="width:24%">Ward</th><th scope="col" style="width:24%">Flagged</th><th scope="col" style="width:28%">Decision</th></tr></thead><tbody>
+      ${items.map((r) => `<tr><th scope="row">${esc(r.fullName)}<span class="sub">${esc(r.jobTitle || '')}</span></th><td data-l="Ward">${esc(r.wardName)}<span class="sub">${esc(r.siteName)}</span></td>
+        <td data-l="Flagged">${fmtDate(r.flaggedAt)}<span class="sub">by ${esc(r.flaggedBy || '')}</span></td>
+        <td data-l="Decision"><div class="actions"><button class="btn btn-danger btn-sm" data-flag="remove" data-id="${r.id}">Remove from ward</button><button class="btn btn-secondary btn-sm" data-flag="keep" data-id="${r.id}">Keep on list</button></div></td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No flags waiting.</div>';
+  };
+  $('flags').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-flag]'); if (!b) return;
+    if (b.dataset.flag === 'remove') {
+      const o = await dialog({ title: 'Remove from this ward', intro: `They come off this ward's list. The record is kept for ${KEEP_YEARS} years, then erased.`, confirm: 'Remove', danger: true });
+      if (!o) return;
+    }
+    if (await run(b, () => api('process-flag', { rowId: b.dataset.id, decision: b.dataset.flag }), 'Done')) loaders.flags();
+  });
+
+  // ── Search ──
+  let people = [];
+  loaders.search = async () => {
+    if ($('sWard').options.length > 1) return;
+    try {
+      const { wards: ws } = await api('wards-overview');
+      $('sWard').innerHTML = '<option value="">Any ward</option>' + ws.map((w) => `<option value="${w.id}">${esc(w.name)} (${esc(w.siteName)})</option>`).join('');
+    } catch { /* the name search still works */ }
+  };
+  $('sWard').addEventListener('change', () => { if ($('sWard').value && !$('sQ').value.trim()) $('sForm').requestSubmit(); });
+  $('sForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const wardId = $('sWard').value, q = $('sQ').value.trim();
+    if (!wardId && q.length < 2) { $('sOut').innerHTML = '<div class="alert alert-error">Choose a ward, or type at least 2 letters of a name, email or registration number.</div>'; return; }
+    setBusy($('sBtn'), true, 'Searching…');
+    try {
+      if (wardId && !q) {
+        // Everyone on one ward, managers highlighted.
+        const d = await api('ward-list', { wardId });
+        people = [];
+        $('sOut').innerHTML = `<section class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline"><h2>${esc(d.ward.name)} <span class="small faint">${esc(d.ward.siteName)}</span></h2><span class="small faint">${d.rows.filter((r) => r.authorised).length} authorised</span></div>
+          ${managerStrip(d.managers)}<div class="table-wrap">${peopleTable(d.rows)}</div></section>`;
+      } else {
+        ({ people } = await api('search', { q }));
+        if (wardId) people = people.filter((p) => p.wards.some((w) => w.wardId === wardId));
+        drawPeople();
+      }
+    } catch (err) { $('sOut').innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`; }
+    setBusy($('sBtn'), false);
+  });
+  function drawPeople() {
+    $('sOut').innerHTML = people.length ? people.map((p) => `<article class="item">
+      <div class="who">
+        <div class="who-head"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin:0">${esc(p.fullName || p.email)}</h2>${p.trustSuspended ? '<span class="pill pill-red">Not authorised to order CDs</span>' : ''}</div>
+          ${GOV ? `<button class="btn btn-secondary btn-sm" data-manage="${p.id}">Manage</button>` : ''}</div>
+        <div class="kvs"><div><span>Professional Registration Number</span><b class="mono-pin">${esc(p.pin || '—')}</b></div><div><span>Job title</span><b>${esc(p.jobTitle || '—')}</b></div><div><span>Email</span><b>${esc(p.email)}</b></div><div><span>Signed</span><b>${fmtDate(p.signedAt)}</b></div></div>
+        ${p.trustSuspended ? `<p class="small" style="color:var(--red)">Suspended across the trust on ${fmtDate(p.suspendedAt)} by ${esc(p.suspendedBy || '')}${p.suspendReason ? `: ${esc(p.suspendReason)}` : ''}</p>` : ''}
+        <table class="t"><thead><tr><th scope="col" style="width:50%">Ward</th><th scope="col" style="width:50%">Status</th></tr></thead><tbody>${p.wards.length ? p.wards.map((w) => `<tr><td>${esc(w.wardName)}<span class="sub">${esc(w.siteName)}</span></td><td>${statusPill(w)}</td></tr>`).join('') : '<tr><td>Not on any ward</td><td><br></td></tr>'}</tbody></table>
+      </div>
+      <div class="sig"><span class="kvs"><span>Signature</span></span>${sigImg(p.signature, p.fullName, 'sig-img big')}
+
+      </div></article>`).join('') : '<section class="card"><div class="empty">No one found.</div></section>';
+  }
+  $('sOut').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-manage]'); if (!b) return;
+    const p = people.find((x) => x.id === b.dataset.manage);
+    const name = p.fullName || p.email;
+    const act = await choose({ title: `Manage ${name}`, intro: esc(p.email), options: [
+      { value: 'edit-person', label: 'Edit name or email', hint: 'Changes them on every ward they are on.' },
+      p.trustSuspended
+        ? { value: 'reinstate-person', label: 'Reinstate across the trust', hint: 'They show as authorised again on wards where they are verified.' }
+        : { value: 'suspend-person', label: 'Suspend across the trust', hint: 'Shown as not authorised to order CDs on every ward until reinstated.' },
+      { value: 'remove-person', label: 'Delete from every ward', hint: `Takes them off every list. Records kept for ${KEEP_YEARS} years.`, danger: true },
+    ] });
+    if (!act) return;
+    const body = { signatoryId: p.id };
+    if (act === 'edit-person') {
+      const o = await dialog({ title: 'Edit name or email', intro: 'Only pharmacy governance can change these. The change applies on every ward they are on.', fields: [
+        { id: 'fullName', label: 'Full name', value: p.fullName || '', required: true },
+        { id: 'email', label: 'Work email', type: 'email', value: p.email, required: true }], confirm: 'Save' });
+      if (!o) return; Object.assign(body, o);
+    } else if (act === 'suspend-person') {
+      const o = await dialog({ title: `Suspend ${name} across the trust`, intro: 'They show as not authorised to order CDs on every ward, and cannot be added to new wards, until reinstated.', fields: [{ id: 'reason', type: 'textarea', label: 'Reason', required: true }], confirm: 'Suspend', danger: true });
+      if (!o) return; body.reason = o.reason;
+    } else if (act === 'remove-person') {
+      const o = await confirmDelete({ title: `Delete ${name} from every ward?`, consequence: `They come off every signatory list in the trust. Their records are kept for ${KEEP_YEARS} years, then erased.`, withReason: true });
+      if (!o) return; body.reason = o.reason;
+    }
+    if (await run(b, () => api(act, body), 'Saved')) $('sForm').requestSubmit();
+  });
+
+  // ── Match a signature ──
+  let mIndex = null, mScannerMounted = false;
+  async function loadIndex() {
+    const { people: all } = await api('sig-index');
+    // Work out shape numbers for any signatures saved before matching existed, and keep them.
+    const missing = all.filter((x) => !x.features);
+    for (let i = 0; i < missing.length; i += 40) {
+      $('mOut').innerHTML = `<div class="alert alert-info" role="status">Preparing older signatures for matching: ${i} of ${missing.length}…</div>`;
+      const batch = missing.slice(i, i + 40);
+      const { images } = await api('sig-images', { ids: batch.map((x) => x.id) });
+      const items = [];
+      for (const im of images) {
+        try { const f = await sigFeatures(im.signature); items.push({ id: im.id, features: f }); all.find((x) => x.id === im.id).features = f; } catch { /* skip unreadable */ }
+      }
+      if (items.length) await api('save-features', { items });
+    }
+    return all;
+  }
+  async function runMatch(png) {
+    $('mOut').innerHTML = '<div class="alert alert-info" role="status">Comparing with every signature in the trust…</div>';
+    try {
+      const q = await sigFeatures(png);
+      if (!mIndex) mIndex = await loadIndex();
+      const ranked = mIndex.filter((x) => x.features).map((x) => ({ ...x, score: sigLikeness(q, x.features) })).sort((a, b) => b.score - a.score).slice(0, 10);
+      if (!ranked.length) { $('mOut').innerHTML = '<section class="card"><div class="empty">There are no signatures on file in this trust yet.</div></section>'; return; }
+      const { images } = await api('sig-images', { ids: ranked.map((x) => x.id) });
+      const img = new Map(images.map((i) => [i.id, i.signature]));
+      const band = (s) => s >= 0.85 ? ['Close', 'pill-green'] : s >= 0.72 ? ['Possible', 'pill-amber'] : ['Weak', 'pill-navy'];
+      $('mOut').innerHTML = `<h2>Closest ${ranked.length} of ${mIndex.length} signatures</h2>
+        ${ranked.map((r, i) => { const [lbl, cls] = band(r.score); return `<article class="item match">
+          <div class="who"><div class="who-head"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="rank">${i + 1}</span><h3 style="margin:0">${esc(r.fullName || r.email)}</h3>
+            <span class="pill ${cls}">${lbl} · ${Math.round(r.score * 100)}%</span>${r.trustSuspended ? '<span class="pill pill-red">Not authorised to order CDs</span>' : ''}</div></div>
+            <div class="kvs"><div><span>Professional Registration Number</span><b class="mono-pin">${esc(r.pin || '—')}</b></div><div><span>Job title</span><b>${esc(r.jobTitle || '—')}</b></div></div>
+            <div class="small">${r.wards.length ? r.wards.map((w) => `${esc(w.ward)} (${esc(w.site)}) · ${w.status === 'verified' ? 'verified' : w.status === 'pending' ? 'awaiting pharmacy' : 'suspended on this ward'}`).join('<br>') : '<span class="faint">Not on any ward list now</span>'}</div></div>
+          <div class="sig"><span class="kvs"><span>Signature on file${r.method === 'scan' ? ' (scanned from paper)' : ''}</span></span>${img.get(r.id) ? sigImg(img.get(r.id), r.fullName, 'sig-img big') : ''}</div></article>`; }).join('')}`;
+      api('log-match', { note: `Top match ${ranked[0].fullName || ranked[0].email} (${Math.round(ranked[0].score * 100)}%).` }).catch(() => {});
+    } catch (err) { $('mOut').innerHTML = `<div class="alert alert-error" role="alert">${esc(err.message)}</div>`; }
+  }
+  loaders.match = () => {
+    if (mScannerMounted) return;
+    mScannerMounted = true;
+    mountScanner($('mScanner'), { openLabel: 'Open the camera', holdText: 'Fit just the signature inside the box.', resultText: 'Scanned signature:', onResult: runMatch });
+  };
+
+  // ── Accounts ──
+  let accounts = [], structure = { sites: [], wards: [] };
+  async function loadStructure() { structure = await api('structure'); }
+  loaders.accounts = async () => {
+    try { [{ accounts }] = await Promise.all([api('accounts'), loadStructure()]); } catch (err) { $('accounts').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    const siteName = (id) => structure.sites.find((s) => s.id === id)?.name;
+    const wardName = (id) => structure.wards.find((w) => w.id === id)?.name;
+    $('accounts').innerHTML = accounts.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:22%">Name</th><th scope="col" style="width:16%">Role</th><th scope="col" style="width:24%">Access</th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:24%">Action</th></tr></thead><tbody>
+      ${accounts.map((a) => {
+        const access = a.role === 'governance' ? 'Whole trust' : a.role === 'ward_manager' ? a.wardIds.map(wardName).filter(Boolean).join(', ') : a.siteIds.map(siteName).filter(Boolean).join(', ');
+        const st = !a.active ? '<span class="pill pill-red">Suspended</span>' : !a.approved ? '<span class="pill pill-teal">Waiting for checks</span>' : !a.email_verified ? '<span class="pill pill-amber">Email not verified</span>' : '<span class="pill pill-green">Active</span>';
+        const own = a.id === me.id, lockGov = a.role === 'governance' && me.role !== 'developer';
+        const acts = own || lockGov ? '<span class="faint">—</span>' : `<div class="actions">
+          ${a.role === 'ward_manager' ? `<button class="btn btn-secondary btn-sm" data-acc="wards" data-id="${a.id}">Wards</button>` : ''}
+          ${['dispensary_manager', 'dispensary_readonly'].includes(a.role) ? `<button class="btn btn-secondary btn-sm" data-acc="sites" data-id="${a.id}">Sites</button>` : ''}
+          <button class="btn btn-secondary btn-sm" data-acc="edit" data-id="${a.id}">Edit details</button>
+          <button class="btn btn-secondary btn-sm" data-acc="${a.active ? 'suspend' : 'reactivate'}" data-id="${a.id}">${a.active ? 'Suspend' : 'Reactivate'}</button>
+          <button class="linkbtn" data-acc="reset" data-id="${a.id}">Set passcode</button>
+          <button class="linkbtn danger" data-acc="delete" data-id="${a.id}">Delete</button></div>`;
+        return `<tr><th scope="row">${esc(a.first_name)} ${esc(a.last_name)}<span class="sub">${esc(a.user_id)} · ${esc(a.email || '')}</span></th><td data-l="Role">${esc(a.roleLabel)}</td><td data-l="Access">${esc(access || '—')}</td><td data-l="Status">${st}</td><td data-l="Action">${acts}</td></tr>`;
+      }).join('')}</tbody></table>` : '<div class="empty">No accounts yet.</div>';
+  };
+  $('accounts').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-acc]'); if (!b) return;
+    const a = accounts.find((x) => x.id === b.dataset.id), name = `${a.first_name} ${a.last_name}`;
+    const op = b.dataset.acc;
+    let call;
+    if (op === 'edit') {
+      const o = await dialog({ title: `Edit ${name}`, intro: a.role === 'ward_manager' ? 'Their entry on the signatory list is updated to match.' : '', fields: [
+        { id: 'firstName', label: 'First name', value: a.first_name, required: true }, { id: 'lastName', label: 'Last name', value: a.last_name, required: true },
+        { id: 'email', label: 'Work email', type: 'email', value: a.email || '', required: true }], confirm: 'Save' });
+      if (!o) return; call = () => api('edit-account', { id: a.id, ...o });
+    } else if (op === 'sites') {
+      const o = await dialog({ title: `Sites for ${name}`, fields: [{ id: 'siteIds', type: 'checks', label: 'Sites they can see', options: structure.sites.map((s) => ({ value: s.id, label: s.name })), value: a.siteIds, required: true, requiredMsg: 'Choose at least one site.' }], confirm: 'Save' });
+      if (!o) return; call = () => api('set-sites', { id: a.id, siteIds: o.siteIds });
+    } else if (op === 'wards') {
+      const sites = structure.sites.filter((s) => s.active);
+      const firstSite = structure.wards.find((w) => a.wardIds.includes(w.id))?.site_id || sites[0]?.id;
+      const o = await dialog({ title: `Wards managed by ${name}`, intro: 'Choose a site, then tick their wards. They can switch between their wards from a drop-down. Ticks at other sites are kept.', fields: [
+        { id: 'site', type: 'select', label: 'Site', options: sites.map((s) => ({ value: s.id, label: s.name })), value: firstSite, filters: 'wardIds' },
+        { id: 'wardIds', type: 'checks', label: 'Wards', options: structure.wards.filter((w) => w.active).map((w) => ({ value: w.id, label: w.name, group: w.site_id })), value: a.wardIds, required: true, requiredMsg: 'Choose at least one ward.' }], confirm: 'Save' });
+      if (!o) return; call = () => api('set-wards', { id: a.id, wardIds: o.wardIds });
+    } else if (op === 'suspend' || op === 'reactivate') {
+      if (op === 'suspend' && !(await dialog({ title: `Suspend ${name}?`, intro: 'They cannot sign in until reactivated.', confirm: 'Suspend', danger: true }))) return;
+      call = () => api(`${op}-account`, { id: a.id });
+    } else if (op === 'reset') {
+      const o = await dialog({ title: `Set a passcode for ${name}`, intro: 'Give it to them in person. They must choose their own when they next sign in.', fields: [{ id: 'passcode', label: 'Temporary passcode', type: 'text', required: true, autocomplete: 'off', hint: 'At least 8 characters.' }], confirm: 'Set passcode' });
+      if (!o) return; call = () => api('reset-passcode', { id: a.id, passcode: o.passcode });
+    } else if (op === 'delete') {
+      if (!(await confirmDelete({ title: `Delete ${name}'s account?`, consequence: 'They can no longer sign in. Their entries on signatory lists are not changed.' }))) return;
+      call = () => api('delete-account', { id: a.id });
+    }
+    if (await run(b, call, 'Saved')) loaders.accounts();
+  });
+  $('newAcc')?.addEventListener('click', async () => {
+    if (!structure.sites.length) await loadStructure();
+    const o = await dialog({ title: 'Add a dispensary account', intro: 'Give them their User ID and temporary passcode in person. They choose their own passcode when they first sign in.', fields: [
+      { id: 'role', type: 'select', label: 'Account type', options: [{ value: 'dispensary_manager', label: 'Dispensary Manager (verifies and removes)' }, { value: 'dispensary_readonly', label: 'Dispensary read only (views lists)' }], value: 'dispensary_manager' },
+      { id: 'firstName', label: 'First name', required: true }, { id: 'lastName', label: 'Last name', required: true },
+      { id: 'email', label: 'Work email', type: 'email', required: true }, { id: 'userId', label: 'User ID', required: true, autocomplete: 'off', hint: '3–32 letters, numbers, dot, dash or underscore.' },
+      { id: 'passcode', label: 'Temporary passcode', required: true, autocomplete: 'off', hint: 'At least 8 characters.' },
+      { id: 'siteIds', type: 'checks', label: 'Sites', options: structure.sites.filter((s) => s.active).map((s) => ({ value: s.id, label: s.name })), required: true, requiredMsg: 'Choose at least one site.' },
+    ], confirm: 'Create account' });
+    if (!o) return;
+    if (await run($('newAcc'), () => api('create-account', o), 'Account created')) loaders.accounts();
+  });
+  $('newMgr')?.addEventListener('click', async () => {
+    if (!structure.wards.length) await loadStructure();
+    const sites = structure.sites.filter((s) => s.active);
+    if (!sites.length) return toast('There are no sites yet.');
+    const o = await dialog({ title: 'Invite a ward manager', intro: 'Choose the site, then the ward, and enter their name and work email. They cannot change these when signing up; you can edit them later under Accounts. Give them the ward code too. You then check their name and Professional Registration Number in the verification queue.', fields: [
+      { id: 'site', type: 'select', label: 'Site', options: sites.map((s) => ({ value: s.id, label: s.name })), value: sites[0].id, filters: 'wardId' },
+      { id: 'wardId', type: 'select', label: 'Ward', options: structure.wards.filter((w) => w.active).map((w) => ({ value: w.id, label: `${w.name} · code ${w.code}`, group: w.site_id })) },
+      { id: 'firstName', label: 'First name', required: true },
+      { id: 'lastName', label: 'Last name', required: true },
+      { id: 'email', label: 'Their work email', type: 'email', required: true },
+    ], confirm: 'Send invite' });
+    if (!o) return;
+    if (!o.wardId) return toast('Choose a ward.');
+    await run($('newMgr'), () => api('invite-manager', { wardId: o.wardId, firstName: o.firstName, lastName: o.lastName, email: o.email }), `Invite sent to ${o.email}`);
+  });
+
+  // ── Removed records ──
+  loaders.removed = async () => {
+    let items;
+    try { ({ items } = await api('removed-list')); } catch (err) { $('removed').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    $('removed').innerHTML = items.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:20%">Name</th><th scope="col" style="width:16%">Ward</th><th scope="col" style="width:18%">Signature</th><th scope="col" style="width:22%">Came off the list</th><th scope="col" style="width:12%">Erased on</th><th scope="col" style="width:12%">Status</th></tr></thead><tbody>
+      ${items.map((r) => `<tr><th scope="row">${esc(r.fullName || r.email)}<span class="sub">${r.pin ? `Professional Registration Number: ${esc(r.pin)}` : esc(r.email || '')}</span></th><td data-l="Ward">${esc(r.wardName)}<span class="sub">${esc(r.siteName)}</span></td>
+        <td data-l="Signature">${r.signature ? sigImg(r.signature, r.fullName, 'sig-img small') : '—'}</td>
+        <td data-l="Came off the list">${fmtDate(r.endedAt)} by ${esc(r.endedBy || '')}<span class="sub">${esc(r.endReason || '')}</span></td>
+        <td data-l="Erased on"><b>${fmtDate(r.eraseAfter)}</b></td><td data-l="Status">${r.status === 'rejected' ? '<span class="pill pill-amber">Rejected</span>' : '<span class="pill pill-navy">Removed</span>'}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No removed records.</div>';
+  };
+
+  // ── Audit ──
+  loaders.audit = async () => {
+    let items;
+    try { ({ items } = await api('audit', { q: $('aQ').value })); } catch (err) { $('audit').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    $('audit').innerHTML = items.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:15%">When</th><th scope="col" style="width:18%">Who</th><th scope="col" style="width:20%">Action</th><th scope="col" style="width:17%">Ward</th><th scope="col" style="width:30%">About</th></tr></thead><tbody>
+      ${items.map((a) => `<tr><td data-l="When">${fmtDateTime(a.at)}</td><td data-l="Who">${esc(a.actor_name)}<span class="sub">${esc(ROLE_LABEL[a.actor_role] || (a.actor_role === 'signatory' ? 'Signatory' : a.actor_role))}</span></td>
+        <td data-l="Action">${esc(a.action)}</td><td data-l="Ward">${esc(a.ward_name || '—')}</td><td data-l="About">${esc(a.subject_name || '')}${a.details ? `<span class="sub">${esc(a.details)}</span>` : ''}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">Nothing recorded yet.</div>';
+  };
+  $('aForm').addEventListener('submit', (e) => { e.preventDefault(); loaders.audit(); });
+
+  // ── Settings ──
+  loaders.settings = async () => {
+    try { await loadStructure(); } catch (err) { $('codes').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    $('setMonths').value = me.trust?.reviewMonths || months;
+    const site = (id) => structure.sites.find((s) => s.id === id)?.name || '';
+    $('codes').innerHTML = structure.wards.length ? `<table class="t stack"><thead><tr><th scope="col" style="width:34%">Ward</th><th scope="col" style="width:24%">Site</th><th scope="col" style="width:22%">Ward code</th><th scope="col" style="width:20%">Action</th></tr></thead><tbody>
+      ${structure.wards.filter((w) => w.active).map((w) => `<tr><th scope="row">${esc(w.name)}</th><td data-l="Site">${esc(site(w.site_id))}</td><td data-l="Ward code"><span class="mono-pin">${esc(w.code)}</span></td>
+        <td data-l="Action"><div class="actions"><button class="btn btn-secondary btn-sm" data-code="set" data-id="${w.id}">Change</button><button class="linkbtn" data-code="new" data-id="${w.id}">Random new code</button></div></td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No wards yet. Use "Add a ward" to add one.</div>';
+  };
+  $('addWard').addEventListener('click', async () => {
+    if (!structure.sites.length) await loadStructure();
+    const sites = structure.sites.filter((s) => s.active);
+    if (!sites.length) return toast('There are no sites yet. Ask the developer to add one.');
+    const o = await dialog({ title: 'Add a ward', fields: [
+      { id: 'siteId', type: 'select', label: 'Site', options: sites.map((s) => ({ value: s.id, label: s.name })), value: sites[0].id },
+      { id: 'name', label: 'Ward name', required: true },
+      { id: 'code', label: 'Ward code (leave blank for a random one)', autocomplete: 'off', hint: '6–24 letters, numbers or dashes.' },
+    ], confirm: 'Add ward' });
+    if (!o) return;
+    if (await run($('addWard'), () => api('add-ward', { siteId: o.siteId, name: o.name, code: o.code || undefined }), 'Ward added')) loaders.settings();
+  });
+  $('codes').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-code]'); if (!b) return;
+    const w = structure.wards.find((x) => x.id === b.dataset.id);
+    let body = { wardId: w.id };
+    if (b.dataset.code === 'set') {
+      const o = await dialog({ title: `Ward code for ${w.name}`, intro: 'The old code stops working for new sign-ups. Existing accounts are not affected.', fields: [{ id: 'code', label: 'New code', value: w.code, required: true, autocomplete: 'off', hint: '6–24 letters, numbers or dashes.' }], confirm: 'Save code' });
+      if (!o) return; body.code = o.code;
+    } else {
+      if (!(await dialog({ title: `Random new code for ${w.name}?`, intro: 'The old code stops working for new sign-ups. Existing accounts are not affected.', confirm: 'Make a new code' }))) return;
+      body.newCode = true;
+    }
+    if (await run(b, () => api('set-ward-code', body), 'Ward code changed')) loaders.settings();
+  });
+  $('setForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const m = Number($('setMonths').value);
+    if (await run($('setBtn'), () => api('settings', { reviewMonths: m }), 'Review interval saved')) { if (me.trust) me.trust.reviewMonths = m; }
+  });
+
+  const start = () => {
+    const h = location.hash.slice(1);
+    show(TABS.some((t) => t[0] === h) ? h : 'lists', false);
+    if (APPROVER && h !== 'queue') api('queue').then(({ items }) => { if ($('b-queue')) $('b-queue').textContent = items.length || ''; }).catch(() => {});
+  };
+  if (me.role === 'developer') await mountDevBar(me, () => { renderTrustName(); start(); });
+  else start();
+  function renderTrustName() { const t = document.querySelector('.topbar-trust'); if (t && me.trust) t.textContent = me.trust.name; }
+})();
+</script>
+</body>
+</html>

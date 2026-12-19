@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My ward · Signatory Manager by ED&amp;G™</title>
+<link rel="stylesheet" href="shared/theme.css">
+</head>
+<body>
+<header class="topbar" data-topbar></header>
+<main>
+  <div class="page-head">
+    <div class="title">
+      <span class="eyebrow" style="color:var(--teal-text)" id="wardWhere"></span>
+      <h1 id="wardName">My ward</h1>
+    </div>
+    <label class="field" id="wardPick" hidden style="min-width:260px">Ward<select id="wardSel"></select></label>
+  </div>
+  <div id="banner"></div>
+  <div class="split2">
+    <section class="card main" aria-labelledby="listH">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline">
+        <h2 id="listH">Signatories on this ward</h2>
+        <span class="small faint" id="counts"></span>
+      </div>
+      <div class="table-wrap" id="list"><div class="empty">Loading…</div></div>
+    </section>
+    <aside class="side">
+      <section class="card" aria-labelledby="invH">
+        <h2 id="invH">Invite a signatory</h2>
+        <p class="small muted">They get a one-time link by email to add their Professional Registration Number, job title and signature. They can't change the name you enter; only pharmacy governance can. If they are already a signatory on another ward, they are added straight away and pharmacy verifies them for this ward.</p>
+        <form id="invForm" class="stack" novalidate>
+          <label class="field">Full name<input id="invName" autocomplete="off" maxlength="80" required></label>
+          <label class="field">Work email<input id="invEmail" type="email" autocomplete="off" maxlength="254" placeholder="name@nhs.net" required></label>
+          <button class="btn btn-teal" type="submit" id="invBtn">Send invite</button>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="histH">
+        <h2 id="histH" style="font-size:17px">Review history</h2>
+        <div id="history" class="stack small" style="gap:8px"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="app-footer" data-footer></footer>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
+<script>
+(async () => {
+  const me = await requirePage('ward_manager');
+  let wardId = null, data = null;
+  const wards = me.wards || [];
+  if (!wards.length) {
+    $('list').innerHTML = '<div class="empty">No ward is linked to your account. Contact pharmacy governance.</div>';
+    return;
+  }
+  try { wardId = sessionStorage.getItem('cdsm_ward'); } catch { /* storage unavailable */ }
+  if (!wards.some((w) => w.id === wardId)) wardId = wards[0].id;
+  if (wards.length > 1) {
+    $('wardPick').hidden = false;
+    $('wardSel').innerHTML = wards.map((w) => `<option value="${w.id}" ${w.id === wardId ? 'selected' : ''}>${esc(w.name)} (${esc(w.siteName)})</option>`).join('');
+    $('wardSel').addEventListener('change', () => { wardId = $('wardSel').value; try { sessionStorage.setItem('cdsm_ward', wardId); } catch {} load(); });
+  }
+
+  async function load() {
+    try { data = await api('ward-list', { wardId }); }
+    catch (err) { $('list').innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+    const w = data.ward;
+    $('wardName').textContent = w.name;
+    $('wardWhere').textContent = w.siteName;
+    document.title = `${w.name} · Signatory Manager by ED&G™`;
+    const last = w.lastReviewedAt ? `Last reviewed ${fmtDate(w.lastReviewedAt)} by ${w.lastReviewedBy}.` : 'This list has not been reviewed yet.';
+    const every = `Reviews are due every ${data.reviewMonths} month${data.reviewMonths === 1 ? '' : 's'}.`;
+    const cls = w.state === 'ok' ? 'green' : (w.state === 'due' ? 'amber' : 'red');
+    const head = w.state === 'never' ? 'Review needed' : w.state === 'overdue' ? `Review overdue by ${spanText(w.nextDue)}`
+      : w.state === 'due' ? `Review due by ${fmtDate(w.nextDue)}` : `List in date until ${fmtDate(w.nextDue)}`;
+    $('banner').innerHTML = `<div class="banner ${cls}"><div class="txt"><strong style="font-size:17px">${esc(head)}</strong><span class="small">${esc(last)} ${esc(every)} Check each name below is still working on this ward, then confirm.</span></div>
+      <button class="btn ${cls === 'red' ? 'btn-danger' : 'btn-primary'}" type="button" id="reviewBtn">Start review</button></div>`;
+    $('reviewBtn').addEventListener('click', review);
+
+    const rows = data.rows;
+    const auth = rows.filter((r) => r.authorised).length;
+    $('counts').textContent = `${auth} authorised · ${rows.filter((r) => r.status === 'pending').length} awaiting pharmacy · ${rows.filter((r) => r.status === 'invited').length} link${rows.filter((r) => r.status === 'invited').length === 1 ? '' : 's'} sent`;
+    if (!rows.length) { $('list').innerHTML = '<div class="empty">No one is on this list yet. Invite your staff by email.</div>'; }
+    else {
+      $('list').innerHTML = `<table class="t stack"><thead><tr><th scope="col" style="width:26%">Name</th><th scope="col" style="width:24%">Job title</th><th scope="col" style="width:30%">Status</th><th scope="col" style="width:20%">Action</th></tr></thead><tbody>
+        ${rows.map((r) => {
+          const acts = [];
+          if (['verified', 'suspended'].includes(r.status) && !r.trustSuspended) acts.push(r.flaggedLeft
+            ? `<button class="btn btn-secondary btn-sm" data-act="unflag" data-id="${r.id}">Undo flag</button>`
+            : `<button class="btn btn-secondary btn-sm" style="color:var(--red)" data-act="flag-left" data-id="${r.id}">Flag as left</button>`);
+          if (r.status === 'invited') acts.push(`<button class="btn btn-secondary btn-sm" data-act="resend-link" data-id="${r.id}">Resend link</button>`,
+            `<button class="linkbtn danger" data-act="cancel-invite" data-id="${r.id}">Cancel</button>`);
+          if (['verified', 'pending'].includes(r.status) && !r.trustSuspended) acts.push(`<button class="linkbtn" data-act="resign" data-id="${r.id}">Ask to sign again</button>`);
+          return `<tr><th scope="row">${esc(r.fullName || r.email)}${r.fullName ? `<span class="sub">${esc(r.email)}</span>` : ''}</th>
+            <td data-l="Job title">${esc(r.jobTitle || 'Not yet completed')}</td>
+            <td data-l="Status">${statusPill(r)}${r.status === 'invited' ? `<span class="sub">Sent ${fmtDate(r.invitedAt)}</span>` : ''}</td>
+            <td data-l="Action"><div class="actions">${acts.join('') || '<span class="faint">—</span>'}</div></td></tr>`;
+        }).join('')}</tbody></table>`;
+    }
+    $('history').innerHTML = data.reviews.length
+      ? data.reviews.map((v) => `<div style="display:flex;justify-content:space-between;gap:8px"><span>${fmtDate(v.reviewed_at)}</span><span class="muted">${esc(v.reviewed_by_name)} · ${v.kept} kept${v.flagged ? `, ${v.flagged} flagged` : ''}</span></div>`).join('')
+      : '<span class="faint">No reviews yet.</span>';
+  }
+
+  $('list').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const r = data.rows.find((x) => x.id === b.dataset.id);
+    const name = r.fullName || r.email;
+    const act = b.dataset.act;
+    if (act === 'flag-left') {
+      const ok = await dialog({ title: 'Flag as no longer on this ward', intro: `${esc(name)} stays authorised until pharmacy processes the flag.`, confirm: 'Flag as left', danger: true });
+      if (!ok) return;
+      if (await run(b, () => api('flag-left', { rowId: r.id }), 'Flagged for pharmacy')) load();
+    } else if (act === 'unflag') {
+      if (await run(b, () => api('unflag', { rowId: r.id }), 'Flag withdrawn')) load();
+    } else if (act === 'resend-link') {
+      if (await run(b, () => api('resend-link', { rowId: r.id }), `Link sent to ${r.email}`)) load();
+    } else if (act === 'resign') {
+      const ok = await dialog({ title: 'Ask to sign again', intro: `${esc(name)} gets a new link by email. Once they sign again, pharmacy checks the new signature, and they are not authorised until then.`, confirm: 'Send link' });
+      if (!ok) return;
+      if (await run(b, () => api('resend-link', { rowId: r.id }), `Link sent to ${r.email}`)) load();
+    } else if (act === 'cancel-invite') {
+      const ok = await dialog({ title: 'Cancel this invite?', intro: `The link sent to ${esc(r.email)} stops working.`, confirm: 'Cancel invite', danger: true });
+      if (!ok) return;
+      if (await run(b, () => api('cancel-invite', { rowId: r.id }), 'Invite cancelled')) load();
+    }
+  });
+
+  async function review() {
+    const people = data.rows.filter((r) => ['verified', 'suspended'].includes(r.status));
+    const out = await dialog({
+      title: `Review ${data.ward.name}`,
+      intro: people.length ? 'Untick anyone who no longer works on this ward. They are flagged for pharmacy to remove.' : 'There is no one on the list yet. You can still confirm the review.',
+      fields: people.length ? [{ id: 'keep', type: 'checks', label: 'Still working on this ward', options: people.map((p) => ({ value: p.id, label: `${p.fullName || p.email}${p.jobTitle ? ` (${p.jobTitle})` : ''}` })), value: people.filter((p) => !p.flaggedLeft).map((p) => p.id) }] : [],
+      confirm: 'Confirm review',
+    });
+    if (!out) return;
+    const keep = new Set(out.keep || []);
+    const leave = people.filter((p) => !keep.has(p.id)).map((p) => p.id);
+    if (await run($('reviewBtn'), () => api('submit-review', { wardId, leave }), 'Review recorded')) load();
+  }
+
+  $('invForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fullName = $('invName').value.trim(), email = $('invEmail').value.trim();
+    if (fullName.length < 2) return toast('Enter their full name.');
+    if (!email) return toast('Enter a work email.');
+    setBusy($('invBtn'), true, 'Sending…');
+    try {
+      const out = await api('invite', { wardId, fullName, email });
+      $('invEmail').value = ''; $('invName').value = '';
+      toast(out.nameKept ? `Already on record as ${out.name}. Only pharmacy governance can change the name.` : out.existing ? `${out.name} added. Pharmacy will verify them for this ward.` : `Invite sent to ${email}`);
+      load();
+    } catch (err) { toast(err.message); }
+    setBusy($('invBtn'), false);
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

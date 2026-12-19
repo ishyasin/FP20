@@ -3,79 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · FP10 Manager 4 by ED&amp;G™</title>
+<title>Sign in · Signatory Manager by ED&amp;G™</title>
 <link rel="stylesheet" href="shared/theme.css">
 </head>
 <body class="auth h3d">
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="h3d-wrap">
-  <section class="h3d-left" aria-label="About FP10 Manager">
+  <section class="h3d-left" aria-label="About Signatory Manager">
     <div class="h3d-brand">
       <span class="edg-mark edg-lg" aria-hidden="true">ED<i>&amp;</i>G<sup>™</sup></span>
-      <div><b>FP10 Manager 4</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
+      <div><b>Signatory Manager</b><small>by ED&amp;G™ · Evolve Digital and Governance</small></div>
     </div>
     <div class="h3d-lead">
-      <h1 id="tagline">From issue to return. Every FP10 accounted for.</h1>
-      <div class="tagline-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-    </div>
-    <div class="h3d-feats">
-      <div class="h3d-feat"><span>FP10HNC</span><b>Pads and registers</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Stack Counter</b></div>
-      <div class="h3d-feat"><span>FP10SS</span><b>Pack Down</b></div>
+      <h1 id="tagline">The right signatory. The right authority. Every time.</h1>
+      <div class="tagline-dots" id="dots" aria-hidden="true"></div>
     </div>
   </section>
   <section class="h3d-card" aria-labelledby="h">
-      <div class="stack" style="gap:8px"><h2 id="h" style="font-size:32px">Sign in</h2><div class="rule3"><i></i><i></i><i></i></div></div>
-      <div id="alert"></div>
-      <form id="form" class="stack" style="gap:18px" novalidate>
-        <label class="field">User ID<input id="userId" autocomplete="username" required></label>
-        <label class="field">Passcode<input id="passcode" type="password" autocomplete="current-password" required></label>
-        <button class="btn btn-primary" type="submit" id="btn">Sign in</button>
-      </form>
-      <div class="or">New to FP10 Manager?</div>
-      <a class="btn btn-outline" href="signup.html">Create an account with a sign-up code</a>
-      <p class="small" style="text-align:center"><a href="forgot.html">Forgotten your passcode?</a></p>
-      <p class="small faint" style="text-align:center;margin-top:16px"><a href="user-notice.html">User notice</a> · <a href="mailto:support@edandg.com">support@edandg.com</a></p>
-      </section>
+    <div class="stack" style="gap:8px"><h2 id="h">Sign in</h2><div class="rule3"><i></i><i></i><i></i></div></div>
+    <div id="alert"></div>
+    <form id="form" class="stack" style="gap:18px" novalidate>
+      <label class="field">User ID<input id="userId" autocomplete="username" required></label>
+      <label class="field">Passcode<input id="passcode" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" type="submit" id="btn">Sign in</button>
+    </form>
+    <div class="or">Ward manager?</div>
+    <a class="btn btn-outline" href="signup.html">Create an account with your ward code</a>
+    <p class="small" style="text-align:center"><a href="forgot.html">Forgotten your passcode?</a></p>
+    <p class="small faint" style="text-align:center;margin-top:16px"><a href="mailto:support@edandg.com">support@edandg.com</a></p>
+  </section>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="shared/fp10-api.js"></script>
-<script src="shared/stream.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="shared/api.js"></script>
+<script type="module" src="shared/scene.js"></script>
 <script>
-startTaglines();
-(async () => {
-  const { data } = await sb.auth.getSession();
-  if (data?.session) {
-    const me = await loadMe();
-    if (me && me.active) location.replace(takeReturn() || landingPage(me));
+{
+  const TAGLINES = [
+    'The right signatory. The right authority. Every time.',
+    'One signature. One record. Full accountability.',
+    'Sign digitally. Verify instantly.',
+    'Every signatory, verified and traceable.',
+    'Digital signatures. Stronger governance.',
+    'Less paperwork. Greater accountability.',
+    'Know who\u2019s authorised, before you supply.',
+    'Simplifying signatories. Strengthening governance.',
+    'One digital register. Complete visibility.',
+    'Governance at your fingertips.',
+    'Every ward. Every signatory. One register.',
+  ];
+  const el = $('tagline');
+  const dotsBox = $('dots');
+  dotsBox.innerHTML = TAGLINES.map((_, n) => `<i${n ? '' : ' class="on"'}></i>`).join('');
+  const dots = [...dotsBox.children];
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let i = 0, paused = false;
+    const lead = el.closest('.h3d-lead');
+    lead.addEventListener('mouseenter', () => { paused = true; });
+    lead.addEventListener('mouseleave', () => { paused = false; });
+    setInterval(() => {
+      if (paused || document.hidden) return;
+      el.classList.add('out');
+      setTimeout(() => {
+        i = (i + 1) % TAGLINES.length;
+        el.textContent = TAGLINES[i];
+        dots.forEach((d, n) => d.classList.toggle('on', n === i));
+        el.classList.remove('out');
+      }, 450);
+    }, 4200);
   }
-})();
 
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const userId = $('userId').value.trim();
-  const passcode = $('passcode').value;
-  if (!userId || !passcode) return showAlert('alert', 'Enter your User ID and passcode.');
-  setBusy($('btn'), true, 'Signing in…');
-  try {
-    const me = await signIn(userId, passcode);
-    location.replace(takeReturn() || landingPage(me));
-  } catch (err) {
-    showAlert('alert', err.message);
-    if (err.unverified) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn btn-outline'; b.textContent = 'Send the verification email again';
-      b.addEventListener('click', async () => {
-        setBusy(b, true, 'Sending…');
-        try { const out = await emailApi('resend-verify', { identifier: userId }); showAlert('alert', out.message, 'success'); b.remove(); }
-        catch (e2) { showAlert('alert', e2.message); setBusy(b, false); }
-      });
-      $('alert').appendChild(b);
+  (async () => {
+    const { data } = await sb.auth.getSession();
+    if (data?.session) {
+      const me = await loadMe();
+      if (me && me.active && (me.role === 'developer' || (me.approved && me.emailVerified))) location.replace(landingPage(me));
     }
-    setBusy($('btn'), false);
-  }
-});
+  })();
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const userId = $('userId').value.trim();
+    const passcode = $('passcode').value;
+    if (!userId || !passcode) return showAlert('alert', 'Enter your User ID and passcode.');
+    setBusy($('btn'), true, 'Signing in…');
+    try {
+      const me = await signIn(userId, passcode);
+      location.replace(landingPage(me));
+    } catch (err) {
+      showAlert('alert', err.message);
+      if (err.unverified) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-outline'; b.textContent = 'Send the verification email again';
+        b.addEventListener('click', async () => {
+          setBusy(b, true, 'Sending…');
+          try { const out = await publicApi('resend-verify', { identifier: userId }); showAlert('alert', out.message, 'success'); b.remove(); }
+          catch (e2) { showAlert('alert', e2.message); setBusy(b, false); }
+        });
+        $('alert').appendChild(b);
+      }
+      setBusy($('btn'), false);
+    }
+  });
+}
 </script>
 </body>
 </html>
